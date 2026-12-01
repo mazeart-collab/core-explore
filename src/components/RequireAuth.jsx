@@ -10,7 +10,7 @@ export default function RequireAuth() {
   const { pathname, search } = useLocation()
   if (!actif) return <Outlet />
   if (statut === 'chargement' || (session && profil === undefined)) return <p className="py-12 text-center text-slate-500">Chargement…</p>
-  if (!session) return <Navigate to={`/connexion?retour=${encodeURIComponent(pathname + search)}`} replace />
+  if (!session) return <Navigate to={pathname === '/' ? '/connexion' : `/connexion?retour=${encodeURIComponent(pathname + search)}`} replace />
   if (!conditionsAcceptees) return <Navigate to={`/mon-compte?retour=${encodeURIComponent(pathname + search)}`} replace />
   return <Outlet />
 }

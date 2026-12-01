@@ -7,7 +7,7 @@ import { cheminRetour } from '../lib/retour'
 export default function Connexion() {
   const { actif, statut, session, envoyerLien, connexionMotDePasse } = useAuth()
   const [params] = useSearchParams()
-  const retour = cheminRetour(params.get('retour'))
+  const retour = cheminRetour(params.get('retour'), '/')
   const [email, setEmail] = useState('')
   const [etat, setEtat] = useState('saisie') // saisie | envoi | envoye | erreur
   const [message, setMessage] = useState('')
@@ -43,9 +43,19 @@ export default function Connexion() {
 
   return (
     <div className="mx-auto max-w-md">
-      <PageTitle title="Se connecter">
-        <p>Indiquez votre adresse e-mail : vous recevrez un lien de connexion, sans mot de passe à retenir.</p>
+      <img src="/logo-core.svg" alt="CORE – Bilans, ateliers, retraites" className="mx-auto mb-8 h-20 w-auto" />
+      <PageTitle title="Se connecter ou créer un compte">
+        <p>
+          CORE Explore est réservé aux personnes accompagnées par un·e consultant·e CORE. Indiquez votre adresse e-mail :
+          vous recevrez un lien de connexion. Si vous n’avez pas encore de compte, il sera créé à ce moment-là.
+        </p>
       </PageTitle>
+      {params.has('invitation') && (
+        <p className="mb-4 rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900" role="status">
+          Votre consultant·e vous invite à partager votre dossier. Connectez-vous ou créez votre compte : l’invitation vous
+          sera proposée juste après.
+        </p>
+      )}
       {etat === 'envoye' ? (
         <div className="rounded-xl border border-teal-200 bg-teal-50 p-5 text-sm text-teal-900" role="status">
           <p className="font-semibold">Vérifiez votre boîte mail.</p>
@@ -106,10 +116,6 @@ export default function Connexion() {
               Pas de mot de passe ? Demandez-en un à votre consultant·e, ou recevez un lien par e-mail.
             </p>
           )}
-          <p className="text-xs text-slate-500">
-            CORE Explore est proposé par votre consultant·e en bilan de compétences. Si vous n’avez pas encore de compte,
-            il sera créé à la première connexion.
-          </p>
         </form>
       )}
     </div>

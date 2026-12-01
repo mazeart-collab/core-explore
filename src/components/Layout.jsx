@@ -61,6 +61,9 @@ function CompteButton({ mobile = false }) {
 }
 
 function Header() {
+  const { actif, session } = useAuth()
+  const horsConnexion = actif && !session
+  const nav = horsConnexion ? NAV.filter((i) => i.to === '/a-propos') : NAV
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
   const [lastPath, setLastPath] = useState(pathname)
@@ -80,7 +83,7 @@ function Header() {
         <div className="flex items-center gap-2">
         <nav className="hidden lg:block" aria-label="Navigation principale">
           <ul className="flex gap-1">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} end={item.end} className={navClass}>
                   {item.label}
@@ -89,7 +92,7 @@ function Header() {
             ))}
           </ul>
         </nav>
-        <PanierButton />
+        {!horsConnexion && <PanierButton />}
         <CompteButton />
         <button
           type="button"
@@ -108,7 +111,7 @@ function Header() {
       {open && (
         <nav id="menu-mobile" className="border-t border-slate-200 px-4 py-2 lg:hidden" aria-label="Navigation principale">
           <ul className="space-y-1">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} end={item.end} className={navClass}>
                   {item.label}
