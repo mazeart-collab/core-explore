@@ -5,12 +5,15 @@ import { useAuth } from '../lib/AuthContext'
 import { cheminRetour } from '../lib/retour'
 
 export default function Connexion() {
-  const { actif, statut, session, envoyerLien } = useAuth()
+  const { actif, statut, session, envoyerLien, connexionMotDePasse } = useAuth()
   const [params] = useSearchParams()
   const retour = cheminRetour(params.get('retour'))
   const [email, setEmail] = useState('')
   const [etat, setEtat] = useState('saisie') // saisie | envoi | envoye | erreur
   const [message, setMessage] = useState('')
+  // Mode test (?test) : mot de passe, pour les comptes créés à la main dans Supabase.
+  const modeTest = params.has('test')
+  const [motDePasse, setMotDePasse] = useState('')
 
   if (!actif) return <Navigate to="/" replace />
   if (statut === 'chargement') return <p className="py-12 text-center text-slate-500">Chargement…</p>
@@ -19,6 +22,14 @@ export default function Connexion() {
   async function envoyer(e) {
     e.preventDefault()
     setEtat('envoi')
+    if (modeTest) {
+      const erreur = await connexionMotDePasse(email.trim(), motDePasse)
+      if (erreur) {
+        setEtat('erreur')
+        setMessage('E-mail ou mot de passe incorrect.')
+      }
+      return
+    }
     const erreur = await envoyerLien(email.trim(), retour)
     if (erreur) {
       setEtat('erreur')
@@ -59,13 +70,26 @@ export default function Connexion() {
               className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
             />
           </label>
+          {modeTest && (
+            <label className="block">
+              <span className="text-sm font-medium text-slate-700">Mot de passe (compte de test)</span>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={motDePasse}
+                onChange={(e) => setMotDePasse(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+              />
+            </label>
+          )}
           {etat === 'erreur' && (
             <p className="text-sm text-red-700" role="alert">
               {message}
             </p>
           )}
           <button type="submit" className={`${buttonPrimary} w-full`} disabled={etat === 'envoi' || !email.trim()}>
-            {etat === 'envoi' ? 'Envoi…' : 'Recevoir mon lien de connexion'}
+            {etat === 'envoi' ? 'Envoi…' : modeTest ? 'Se connecter' : 'Recevoir mon lien de connexion'}
           </button>
           <p className="text-xs text-slate-500">
             CORE Explore est proposé par votre consultant·e en bilan de compétences. Si vous n’avez pas encore de compte,

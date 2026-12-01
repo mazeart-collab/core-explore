@@ -62,6 +62,11 @@ export function AuthProvider({ children }) {
         })
         return error
       },
+      // Comptes de test créés dans Supabase (Authentication > Users > Add user), sans e-mail.
+      connexionMotDePasse: async (email, password) => {
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        return error
+      },
       deconnexion: async () => {
         await supabase.auth.signOut()
         // Appareil partagé : on ne laisse ni le portrait ni le panier derrière soi.
