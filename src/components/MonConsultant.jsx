@@ -1,24 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { lireCodeEnAttente, oublierCodeEnAttente } from '../lib/invitation'
 import { ConfirmDialog, buttonPrimary, buttonSecondary } from './ui'
 
-export const CLE_CODE_EN_ATTENTE = 'core-explore:code-invitation'
 const dateFr = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
-
-function lireCodeEnAttente() {
-  try {
-    return window.sessionStorage.getItem(CLE_CODE_EN_ATTENTE) || ''
-  } catch {
-    return ''
-  }
-}
-function oublierCodeEnAttente() {
-  try {
-    window.sessionStorage.removeItem(CLE_CODE_EN_ATTENTE)
-  } catch {
-    // rien à faire
-  }
-}
 
 const PARTAGE = ['votre portrait et sa synthèse', 'vos pistes de métiers et votre panier (avec vos notes)', 'le nombre d’analyses par IA utilisées']
 

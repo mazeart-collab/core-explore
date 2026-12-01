@@ -28,7 +28,6 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
             <Route path="a-propos" element={<About />} />
             <Route path="connexion" element={<Connexion />} />
             <Route path="mon-compte" element={<MonCompte />} />
@@ -36,6 +35,7 @@ export default function App() {
             <Route path="confidentialite" element={<Confidentialite />} />
             {/* Pages de l'outil : réservées aux personnes connectées quand les comptes sont actifs. */}
             <Route element={<RequireAuth />}>
+              <Route index element={<Home />} />
               <Route path="univers" element={<Catalogue />} />
               <Route path="ce-qui-m-anime" element={<Explorer />} />
               <Route path="metier/:code" element={<MetierPage />} />

@@ -1,17 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
-import MonConsultant, { CLE_CODE_EN_ATTENTE } from '../components/MonConsultant'
+import MonConsultant from '../components/MonConsultant'
+import { lireCodeEnAttente, oublierCodeEnAttente } from '../lib/invitation'
 import { ConfirmDialog, PageTitle, buttonPrimary, buttonSecondary } from '../components/ui'
 import { useAuth } from '../lib/AuthContext'
 import { cheminRetour } from '../lib/retour'
-
-function codeEnAttente() {
-  try {
-    return Boolean(window.sessionStorage.getItem(CLE_CODE_EN_ATTENTE))
-  } catch {
-    return false
-  }
-}
 
 const ROLES = { beneficiaire: 'Bénéficiaire', consultant: 'Consultant·e', admin: 'Administrateur' }
 
@@ -41,21 +34,38 @@ function Conditions() {
 }
 
 function PremiereConnexion({ retour }) {
-  const { majProfil, profil } = useAuth()
+  const { majProfil, profil, supabase } = useAuth()
   const navigate = useNavigate()
   const [nom, setNom] = useState(profil?.nom ?? '')
   const [accepte, setAccepte] = useState(false)
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
+  // Arrivée par un lien d'invitation : la liaison est proposée ici, avec son propre accord.
+  const [code] = useState(() => (profil?.role === 'beneficiaire' ? lireCodeEnAttente() : ''))
+  const [consultant, setConsultant] = useState('')
+  const [partage, setPartage] = useState(false)
+
+  useEffect(() => {
+    if (!code) return
+    supabase.rpc('consultant_par_code', { code }).then(({ data }) => setConsultant(data || ''))
+  }, [code, supabase])
 
   async function valider(e) {
     e.preventDefault()
     setEnvoi(true)
     const err = await majProfil({ nom: nom.trim() || null, conditions_acceptees_le: new Date().toISOString() })
+    if (err) {
+      setEnvoi(false)
+      setErreur('L’enregistrement a échoué. Réessayez dans un instant.')
+      return
+    }
+    if (consultant && partage) {
+      const { error } = await supabase.rpc('rejoindre_consultant', { code })
+      if (!error) oublierCodeEnAttente()
+    }
     setEnvoi(false)
-    if (err) setErreur('L’enregistrement a échoué. Réessayez dans un instant.')
-    else if (codeEnAttente()) navigate('/mon-compte', { replace: true }) // lien d'invitation : on reste pour se lier
-    else navigate(retour, { replace: true })
+    // Sans accord de partage, la proposition reste visible dans Mon compte.
+    navigate(consultant && !partage ? '/mon-compte' : retour, { replace: true })
   }
 
   return (
@@ -76,6 +86,20 @@ function PremiereConnexion({ retour }) {
         <input type="checkbox" required checked={accepte} onChange={(e) => setAccepte(e.target.checked)} className="mt-0.5 size-4 accent-teal-700" />
         <span>J’ai lu ces informations et j’accepte que mes réponses soient enregistrées dans ces conditions.</span>
       </label>
+      {consultant && (
+        <div className="rounded-lg border border-teal-200 bg-teal-50 p-4">
+          <p className="text-sm font-medium text-teal-900">Invitation de {consultant}</p>
+          <p className="mt-1 text-sm text-teal-900">
+            En acceptant, {consultant} pourra consulter, sans les modifier, votre portrait, vos pistes de métiers et
+            votre panier (avec vos notes), ainsi que le nombre d’analyses par IA utilisées. Vous pourrez retirer cet accès
+            à tout moment depuis Mon compte.
+          </p>
+          <label className="mt-3 flex items-start gap-3 text-sm text-slate-800">
+            <input type="checkbox" checked={partage} onChange={(e) => setPartage(e.target.checked)} className="mt-0.5 size-4 accent-teal-700" />
+            <span>J’accepte de partager mon dossier avec {consultant}.</span>
+          </label>
+        </div>
+      )}
       {erreur && (
         <p className="text-sm text-red-700" role="alert">
           {erreur}
