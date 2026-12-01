@@ -1,6 +1,7 @@
 // Portrait professionnel : structure des réponses et opérations de base.
 // Aucun critère n'est sélectionné par défaut.
-import { CHOIX, CURSEURS, DIMENSIONS, MAX_PRIORITES, SAVOIRS, slug } from './referentiel'
+import { normalize } from '../text'
+import { CHOIX, CURSEURS, DIMENSIONS, MAX_PRIORITES, MOTS_CLES_MAX, MOT_CLE_LONGUEUR, SAVOIRS, VARIANTES_MAX, slug } from './referentiel'
 
 export const EMPTY_PORTRAIT = {
   aime: [], // identifiants de verbes ; verbes ajoutés librement : 'perso:<libellé>'
@@ -13,11 +14,35 @@ export const EMPTY_PORTRAIT = {
   classement: false, // true : les MAX_PRIORITES premières motivations sont prioritaires
   curseurs: {}, // { id: { pos: 1..5, importance: 'souhaitable' | 'indispensable' } }
   choix: {}, // { groupe: { valeurs: { option: 'oui' | 'eviter' }, importance } }
+  motsCles: [], // [{ mot, variantes: [synonymes et termes proches] }] : dimension 7, mots libres de la personne
   pitch: '',
 }
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
 const arr = (x) => (Array.isArray(x) ? x.filter((v) => typeof v === 'string') : [])
+
+/** Mot-clé propre : texte court, sans espaces superflus. */
+const motPropre = (x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, MOT_CLE_LONGUEUR) : '')
+
+/** Liste de mots-clés valide : sans doublon (accents et casse ignorés), bornée, variantes nettoyées. */
+export function normaliserMotsCles(raw) {
+  const vus = new Set()
+  const out = []
+  for (const x of Array.isArray(raw) ? raw : []) {
+    const mot = motPropre(typeof x === 'string' ? x : x?.mot)
+    const cle = normalize(mot)
+    if (!cle || vus.has(cle)) continue
+    vus.add(cle)
+    const variantes = []
+    for (const v of Array.isArray(x?.variantes) ? x.variantes : []) {
+      const vv = motPropre(v)
+      if (vv && normalize(vv) !== cle && !variantes.some((y) => normalize(y) === normalize(vv))) variantes.push(vv)
+    }
+    out.push({ mot, variantes: variantes.slice(0, VARIANTES_MAX) })
+    if (out.length >= MOTS_CLES_MAX) break
+  }
+  return out
+}
 
 /** Complète et nettoie un portrait partiel (stockage de session, import). */
 export function normalizePortrait(raw) {
@@ -29,6 +54,7 @@ export function normalizePortrait(raw) {
   p.motivations = arr(r.motivations)
   p.classement = Boolean(r.classement)
   p.sensLibre = typeof r.sensLibre === 'string' ? r.sensLibre : ''
+  p.motsCles = normaliserMotsCles(r.motsCles)
   p.pitch = typeof r.pitch === 'string' ? r.pitch : ''
   p.savoirsAjoutes = isObj(r.savoirsAjoutes) ? r.savoirsAjoutes : {}
   p.savoirs = {}
@@ -59,6 +85,7 @@ export function countByDimension(p) {
     motivations: p.motivations.length,
     conditions:
       Object.keys(p.curseurs).length + Object.values(p.choix).reduce((n, c) => n + Object.keys(c.valeurs).length, 0),
+    motscles: p.motsCles.length,
   }
 }
 
@@ -83,6 +110,8 @@ export function resetDimension(p, id) {
       return { ...p, motivations: [], classement: false }
     case 'conditions':
       return { ...p, curseurs: {}, choix: {} }
+    case 'motscles':
+      return { ...p, motsCles: [] }
     default:
       return p
   }

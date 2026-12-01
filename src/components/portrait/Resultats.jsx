@@ -173,6 +173,12 @@ export default function Resultats({ portrait, onSynthese }) {
         </div>
       </div>
 
+      {res.motsSansResultat?.length > 0 && (
+        <p className="no-print rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm text-violet-900">
+          Aucun métier ne cite {res.motsSansResultat.length > 1 ? 'ces mots-clés' : 'ce mot-clé'} : {res.motsSansResultat.map((m) => `« ${m} »`).join(', ')}. {res.motsSansResultat.length > 1 ? 'Ils' : 'Il'} n’influence{res.motsSansResultat.length > 1 ? 'nt' : ''} pas les résultats. Essayez un terme plus courant ou ajoutez des formes proches.
+        </p>
+      )}
+
       <div className="no-print space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div>
           <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Filtrer par secteur</p>

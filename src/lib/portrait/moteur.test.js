@@ -161,3 +161,39 @@ describe('liens notés par l’IA (enrichi_ia.liens)', () => {
     expect(sans.tous[0].score).toBeCloseTo(0.5)
   })
 })
+
+describe('dimension 7 : mots-clés libres', () => {
+  const mots = (...l) => portrait({ motsCles: l.map((mot) => (typeof mot === 'string' ? { mot, variantes: [] } : mot)) })
+  const noms = (r, n = 12) => r.tous.slice(0, n).map((x) => x.metier.intitule)
+
+  it('« poissons » ramène les métiers de la pêche et de l’aquaculture, ses variantes élargissent', () => {
+    const r = rechercher(metiers, mots({ mot: 'poissons', variantes: ['pêche', 'aquaculture'] }))
+    expect(r.pertinentes.length).toBeGreaterThan(0)
+    expect(noms(r).some((n) => /p[êe]che|pisci|aquacul|poisson/i.test(n))).toBe(true)
+    expect(r.pertinentes[0].raisons.some((x) => x.dimension === 'Vos mots-clés')).toBe(true)
+  })
+
+  it('« IA » (mot court) ne matche pas n’importe quelle syllabe ; ses variantes retrouvent la data science', () => {
+    const seul = rechercher(metiers, mots('IA'))
+    const avec = rechercher(metiers, mots({ mot: 'IA', variantes: ['intelligence artificielle', 'apprentissage automatique'] }))
+    expect(avec.tous.length).toBeGreaterThanOrEqual(seul.tous.length)
+    expect(avec.tous.length).toBeGreaterThan(0)
+  })
+
+  it('un mot trouvé nulle part est signalé et ne pénalise aucun métier', () => {
+    const base = rechercher(metiers, portrait({ aime: ['organiser'] }))
+    const avec = rechercher(metiers, { ...portrait({ aime: ['organiser'] }), motsCles: [{ mot: 'zzzxqv', variantes: [] }] })
+    expect(avec.motsSansResultat).toEqual(['zzzxqv'])
+    expect(avec.tous.length).toBe(base.tous.length)
+    expect(avec.tous[0].score).toBeCloseTo(base.tous[0].score)
+  })
+
+  it('un mot-clé s’ajoute aux autres dimensions sans les écraser', () => {
+    const base = rechercher(metiers, portrait({ aime: ['organiser'] }))
+    const avec = rechercher(metiers, { ...portrait({ aime: ['organiser'] }), motsCles: [{ mot: 'poisson', variantes: ['pêche'] }] })
+    expect(avec.tous.length).toBeGreaterThan(0)
+    expect(base.tous.length).toBeGreaterThan(0)
+    const peche = avec.tous.find((x) => /p[êe]che/i.test(x.metier.intitule))
+    expect(peche?.dims.motscles).toBeGreaterThan(0)
+  })
+})

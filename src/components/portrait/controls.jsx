@@ -71,7 +71,7 @@ export function AjoutLibre({ label, placeholder, onAdd, bouton = 'Ajouter' }) {
   )
 }
 
-/** Fil d'étapes : accès libre aux six dimensions et à la synthèse. */
+/** Fil d'étapes : accès libre aux sept dimensions et à la synthèse. */
 export function Etapes({ courante, counts, onGo }) {
   return (
     <nav aria-label="Étapes du portrait" className="no-print -mx-1 overflow-x-auto pb-1">
@@ -119,7 +119,7 @@ export function DimensionFrame({ dimension, count, onReset, onPrev, onNext, next
             <Icone nom={dimension.icone} size={26} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className={`text-xs font-bold uppercase tracking-wider ${t.texte}`}>Dimension {dimension.numero} sur 6</p>
+            <p className={`text-xs font-bold uppercase tracking-wider ${t.texte}`}>Dimension {dimension.numero} sur {DIMENSIONS.length}</p>
             <h2 id={`titre-${dimension.id}`} className="mt-1 text-xl font-semibold text-slate-900 sm:text-2xl">
               {dimension.titre}
             </h2>

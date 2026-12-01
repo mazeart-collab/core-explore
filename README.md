@@ -9,7 +9,7 @@ Application web d'exploration des métiers (React + Vite + Tailwind CSS), constr
 | `/` | Accueil |
 | `/univers` | Explorer les métiers : univers par familles, recherche tolérante aux fautes |
 | `/metier/:code_rome` | Fiche métier (données officielles ROME et repères enrichis séparés) |
-| `/ce-qui-m-anime` | Je trouve ce qui m'anime : portrait professionnel en six dimensions (`?etape=aime`, `savoirs`, `interets`, `sens`, `motivations`, `conditions`), synthèse (`?etape=synthese`), pistes (`?etape=resultats`) et description libre analysée sur l'appareil |
+| `/ce-qui-m-anime` | Je trouve ce qui m'anime : portrait professionnel en sept dimensions (`?etape=aime`, `savoirs`, `interets`, `sens`, `motivations`, `conditions`, `motscles`), synthèse (`?etape=synthese`), pistes (`?etape=resultats`) et description libre analysée sur l'appareil |
 | `/a-propos` | À propos et sources |
 
 Le référentiel du portrait (identifiants, synonymes, correspondances avec les étiquettes des métiers) est dans `src/lib/portrait/referentiel.js` ; l'analyse du pitch, sans service externe, dans `src/lib/portrait/pitch.js` (un fournisseur IA pourra s'y brancher) ; le moteur de recherche dans `src/lib/portrait/moteur.js` (pondération ajustable `POIDS`, jamais affichée). Tests : `npm test` (dont les tests 1 à 8 du brief, sur la vraie base métiers).

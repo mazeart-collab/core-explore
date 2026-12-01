@@ -37,4 +37,28 @@ describe('/api/analyser-pitch', () => {
     const arg = create.mock.calls[0][0]
     expect(arg.output_config.format.type).toBe('json_schema')
   })
+
+  it('garde des mots-clés propres et bornés, sans coordonnées', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test'
+    create.mockResolvedValue({
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: JSON.stringify({
+        aime: [], savoirs: [], interets: [], sens: [], motivations: [], curseurs: [], choix: [],
+        motsCles: [
+          { mot: ' les poissons ', variantes: ['pêche', 'aquaculture', 'pêche', 'les poissons', ''] },
+          { mot: 'IA', variantes: ['intelligence artificielle'] },
+          { mot: 'ia', variantes: [] },
+          { mot: 'marie@exemple.fr', variantes: [] },
+          { mot: 'x'.repeat(80), variantes: ['0612345678'] },
+        ],
+        resume: '',
+      }) }],
+    })
+    const r = await call({ text: "J'aime l'IA et les poissons" })
+    const mc = r.data.propositions.motsCles
+    expect(mc.map((k) => k.mot)).toEqual(['les poissons', 'IA', 'x'.repeat(40)])
+    expect(mc[0].variantes).toEqual(['pêche', 'aquaculture'])
+    expect(mc[2].variantes).toEqual([])
+    expect(create.mock.calls[0][0].system[0].text).toContain('motsCles')
+  })
 })

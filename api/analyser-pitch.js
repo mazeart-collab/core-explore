@@ -16,7 +16,10 @@ import {
   CURSEUR_GROUPES,
   INTERETS,
   MOTIVATIONS,
+  MOTS_CLES_MAX,
+  MOT_CLE_LONGUEUR,
   SAVOIR_FAMILLES,
+  VARIANTES_MAX,
 } from '../src/lib/portrait/referentiel.js'
 
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5'
@@ -33,7 +36,7 @@ const enumArray = (values) => ({ type: 'array', items: { type: 'string', enum: v
 const OUTPUT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['aime', 'savoirs', 'interets', 'sens', 'motivations', 'curseurs', 'choix', 'resume'],
+  required: ['aime', 'savoirs', 'interets', 'sens', 'motivations', 'curseurs', 'choix', 'motsCles', 'resume'],
   properties: {
     aime: enumArray(ids(VERBES)),
     savoirs: enumArray(ids(SAVOIRS)),
@@ -62,6 +65,15 @@ const OUTPUT_SCHEMA = {
         },
       },
     },
+    motsCles: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['mot', 'variantes'],
+        properties: { mot: { type: 'string' }, variantes: { type: 'array', items: { type: 'string' } } },
+      },
+    },
     resume: { type: 'string' },
   },
 }
@@ -79,6 +91,7 @@ Règles :
 - interets : les univers qui l'intéressent. sens : ce à quoi elle veut contribuer. motivations : ce qu'elle attend de son travail.
 - curseurs : position de 1 (extrémité gauche) à 5 (extrémité droite), 3 = équilibre entre les deux. Ex. « pas toute la journée devant un ordinateur » → ecrans = 2 ; « garder un côté concret, manuel » → manuel = 4.
 - choix : cadre d'emploi ; etat "eviter" si la personne veut l'éviter (ex. « pas de travail de nuit » → horaires / nuit / eviter).
+- motsCles : les mots importants du texte qui NE sont PAS déjà couverts par les autres listes : un sujet, un animal, un outil, une technologie, un lieu, une passion, un public précis (ex. « l'IA », « les poissons »). Au plus ${MOTS_CLES_MAX} ; chaque mot est court (1 à 3 mots, ${MOT_CLE_LONGUEUR} caractères maximum), en français, au singulier si c'est naturel, tel que la personne le dit. Ne répète pas une activité (verbe d'action), une condition de travail ni un thème déjà retenu dans interets, sens ou motivations. N'y mets jamais de nom de personne, d'adresse, de téléphone, d'e-mail, de date de naissance, ni d'information de santé, de religion ou d'opinion. Pour chaque mot, « variantes » : au plus ${VARIANTES_MAX} termes proches (synonymes, formulations d'une fiche métier, secteur ou activité typique) qui aident à retrouver des métiers, sans être plus larges que le mot (ex. « poissons » → « pêche », « aquaculture », « pisciculture » ; « IA » → « intelligence artificielle », « apprentissage automatique »).
 - resume : une phrase courte en français, au vouvoiement, qui reformule ce que tu as compris (sans identifiants).
 
 ## Activités (aime)
@@ -102,6 +115,26 @@ ${CURSEURS.map((c) => `- ${c.id} (${c.libelle}) : ${c.gauche} … ${c.droite}`).
 ## Cadre d'emploi (groupe : options)
 ${CHOIX_GROUPES.map((g) => `- ${g.id} (${g.libelle}) : ${g.options.map((o) => `${o.id} = ${o.libelle}`).join(' ; ')}`).join('\n')}`
 
+// Une information qui ressemble à une coordonnée n'est jamais gardée comme mot-clé.
+const SENSIBLE = /@|https?:|www\.|\d{4,}/i
+
+/** Mots-clés libres : textes courts et propres, bornés (le contenu vient du modèle, donc revérifié). */
+function motsCles(raw) {
+  const propre = (x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, MOT_CLE_LONGUEUR) : '')
+  const vus = new Set()
+  const out = []
+  for (const k of Array.isArray(raw) ? raw : []) {
+    const mot = propre(k?.mot)
+    const cle = mot.toLowerCase()
+    if (!mot || SENSIBLE.test(mot) || vus.has(cle)) continue
+    vus.add(cle)
+    const variantes = [...new Set((Array.isArray(k.variantes) ? k.variantes : []).map(propre).filter((v) => v && !SENSIBLE.test(v) && v.toLowerCase() !== cle))]
+    out.push({ mot, variantes: variantes.slice(0, VARIANTES_MAX) })
+    if (out.length >= MOTS_CLES_MAX) break
+  }
+  return out
+}
+
 /** Revérifie la réponse du modèle et la met au format des propositions de l'application. */
 function toPropositions(raw) {
   const pick = (key, list) => {
@@ -122,6 +155,7 @@ function toPropositions(raw) {
     choix[g.id].valeurs[c.option] = c.etat
   }
   return {
+    motsCles: motsCles(raw.motsCles),
     aime: pick('aime', VERBES),
     savoirs: pick('savoirs', SAVOIRS),
     interets: pick('interets', INTERETS),

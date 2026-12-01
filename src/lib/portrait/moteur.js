@@ -27,10 +27,10 @@ import {
 import { detecterVerbes } from './pitch'
 
 /** Pondération interne (hypothèse de conception à tester ; jamais affichée). */
-export const POIDS = { aime: 0.3, conditions: 0.25, savoirs: 0.15, sens: 0.12, motivations: 0.1, interets: 0.08 }
+export const POIDS = { aime: 0.3, conditions: 0.25, savoirs: 0.15, sens: 0.12, motivations: 0.1, motscles: 0.1, interets: 0.08 }
 
 /** Nombre maximal de correspondances retenues par dimension (évite la survalorisation). */
-const K = { aime: 4, savoirs: 4, interets: 2, sens: 2, motivations: 3 }
+const K = { aime: 4, savoirs: 4, interets: 2, sens: 2, motivations: 3, motscles: 3 }
 
 /** Part des lignes ROME considérées comme le cœur du métier (savoir-faire listés en premier). */
 const PART_CENTRALE = 0.4
@@ -56,6 +56,7 @@ const DIMENSION_LABEL = {
   sens: 'Contributions',
   motivations: 'Motivations',
   conditions: 'Conditions de travail',
+  motscles: 'Vos mots-clés',
 }
 
 // ---------------------------------------------------------------------------
@@ -77,6 +78,11 @@ function indexer(m) {
   ix = {
     lignes,
     contextes,
+    // Mots-clés libres : l'intitulé et les appellations pèsent plus que le corps de la fiche.
+    titreW: words([m.intitule, ...(o.appellations || [])].join(' ')),
+    corpus: [o.definition, ...lignes.map((l) => l.texte), ...(o.contextes_travail_rome || []).map((c) => c.libelle), ...(o.secteurs_activite_rome || [])]
+      .filter(Boolean)
+      .map(words),
     tags: {
       activites: new Set(e.activites || []),
       competences: new Set(e.competences_categories || []),
@@ -153,6 +159,56 @@ function matchSavoir(ix, mo, taxo = []) {
   return best
 }
 
+// ---------------------------------------------------------------------------
+// Dimension 7 : mots-clés libres de la personne (et leurs variantes proposées par l'IA)
+// ---------------------------------------------------------------------------
+
+/** Un mot de la requête correspond-il à un mot du texte ? (mots courts exacts ; sinon même début, pluriels et dérivés). */
+const memeMot = (f, t) => (f.length <= 4 ? t === f || t === `${f}s` : stem(f) === stem(t))
+/** La suite de mots `f` apparaît-elle, consécutivement, dans `texte` ? */
+const phraseDans = (texte, f) => {
+  for (let i = 0; i + f.length <= texte.length; i++) if (f.every((w, k) => memeMot(w, texte[i + k]))) return true
+  return false
+}
+/** Formes recherchées d'un mot-clé : le mot lui-même, puis ses variantes (un peu moins sûres). */
+const formesMot = ({ mot, variantes = [] }) =>
+  [{ w: words(mot).filter((x) => !STOP.has(x)), k: 1 }, ...variantes.map((v) => ({ w: words(v).filter((x) => !STOP.has(x)), k: 0.9 }))].filter((f) => f.w.length)
+
+/** Lien d'un métier avec un mot-clé : 1 dans l'intitulé, 0,85 dans plusieurs passages de la fiche, 0,6 dans un seul. */
+function creditMot(ix, formes) {
+  let best = 0
+  for (const { w, k } of formes) {
+    if (phraseDans(ix.titreW, w)) best = Math.max(best, k)
+    else {
+      const n = ix.corpus.filter((seg) => phraseDans(seg, w)).length
+      if (n) best = Math.max(best, (n >= 2 ? 0.85 : 0.6) * k)
+    }
+  }
+  return best
+}
+
+/**
+ * Raretés des mots-clés sur l'ensemble des métiers : un mot présent dans une grande partie des fiches
+ * (« gestion », « client ») distingue peu. Un mot trouvé nulle part est écarté (il ne pénalise personne).
+ */
+function raretes(metiers, motsCles) {
+  const garde = []
+  const rarete = []
+  const sansResultat = []
+  for (const m of motsCles) {
+    const formes = formesMot(m)
+    const df = formes.length ? metiers.filter((x) => creditMot(indexer(x), formes) > 0).length : 0
+    if (!df) {
+      sansResultat.push(m.mot)
+      continue
+    }
+    const part = df / Math.max(1, metiers.length)
+    garde.push({ ...m, formes })
+    rarete.push(part <= 0.02 ? 1 : part <= 0.1 ? 0.9 : part <= 0.25 ? 0.7 : 0.5)
+  }
+  return { garde, rarete, sansResultat }
+}
+
 function preparer(p) {
   const verbes = [...new Set(p.aime.flatMap((id) => (isPerso(id) ? detecterVerbes(persoLabel(id)) : [id])))]
   const savoirs = Object.entries(p.savoirs).map(([id, etat]) => {
@@ -161,7 +217,8 @@ function preparer(p) {
     return { id, etat, libelle, taxo: s?.taxo || [], motif: motif(libelle, s?.mots || []) }
   })
   const prio = priorites(p)
-  return { p, verbes, savoirs, prio }
+  const motsCles = (p.motsCles || []).map((m) => ({ ...m, formes: formesMot(m) })).filter((m) => m.formes.length)
+  return { p, verbes, savoirs, prio, motsCles, rarete: [] }
 }
 
 // ---------------------------------------------------------------------------
@@ -354,6 +411,19 @@ export function evaluer(metier, prep) {
       aVerifier.push(`${contexte.join(', ').replace(/^./, (c) => c.toUpperCase())} : dépend surtout de l’employeur et du contrat, à approfondir lors de votre enquête métier.`)
   }
 
+  // 5 bis. Mots-clés libres (dimension 7) : cités dans l'intitulé ou la fiche du métier, pondérés par leur rareté.
+  if (prep.motsCles?.length) {
+    const credits = []
+    const items = []
+    prep.motsCles.forEach((m, i) => {
+      const c = creditMot(ix, m.formes) * (prep.rarete?.[i] ?? 1)
+      credits.push(c)
+      if (c) items.push(m.mot)
+    })
+    dims.motscles = topK(credits, K.motscles)
+    raison(DIMENSION_LABEL.motscles, items)
+  }
+
   // 6. Conditions de travail.
   let gagne = 0
   let max = 0
@@ -451,10 +521,13 @@ const TAILLE_DECOUVERTES = 6
 /**
  * Évalue et classe tous les métiers.
  * Options : { elargi: inclure les métiers ne respectant pas une condition indispensable }.
- * Renvoie { tous, pertinentes, aExplorer, decouvertes, exclus } (listes de { metier, ...évaluation }).
+ * Renvoie { tous, pertinentes, aExplorer, decouvertes, exclus, motsSansResultat } (listes de { metier, ...évaluation }).
  */
 export function rechercher(metiers, portrait, { elargi = false } = {}) {
   const prep = preparer(portrait)
+  const r = raretes(metiers, prep.motsCles)
+  prep.motsCles = r.garde
+  prep.rarete = r.rarete
   const evals = []
   let exclus = 0
   for (const metier of metiers) {
@@ -502,7 +575,7 @@ export function rechercher(metiers, portrait, { elargi = false } = {}) {
   for (const r of evals) {
     if (decouvertes.length >= TAILLE_DECOUVERTES) break
     if (dejaVus.has(r.metier.code_rome) || famillesTop.has(r.famille) || famillesDec.has(r.famille)) continue
-    const lienActivite = (r.dims.aime ?? 0) >= 0.5 || (r.dims.savoirs ?? 0) >= 0.5 || (r.dims.interets ?? 0) >= 0.5
+    const lienActivite = (r.dims.aime ?? 0) >= 0.5 || (r.dims.savoirs ?? 0) >= 0.5 || (r.dims.interets ?? 0) >= 0.5 || (r.dims.motscles ?? 0) >= 0.5
     if (!lienActivite || r.score < SEUIL_EXPLORER) continue
     famillesDec.add(r.famille)
     decouvertes.push(r)
@@ -514,5 +587,5 @@ export function rechercher(metiers, portrait, { elargi = false } = {}) {
     .filter((r) => !dejaVus.has(r.metier.code_rome))
     .sort((a, b) => b.score - a.score)
 
-  return { tous: evals, pertinentes, aExplorer, decouvertes, exclus }
+  return { tous: evals, pertinentes, aExplorer, decouvertes, exclus, motsSansResultat: r.sansResultat }
 }

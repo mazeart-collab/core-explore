@@ -103,6 +103,18 @@
   --color-blue-600: #3b5f7c;
   --color-blue-700: #2f4d65;
   --color-blue-800: #253d50;
+
+  /* Prune douce (mots-clés personnels) */
+  --color-violet-50: #f4f0f7;
+  --color-violet-100: #e7dff0;
+  --color-violet-200: #d2c3e1;
+  --color-violet-300: #b6a0cc;
+  --color-violet-400: #9a7db4;
+  --color-violet-500: #85649f;
+  --color-violet-600: #6f5088;
+  --color-violet-700: #5b4072;
+  --color-violet-800: #49335b;
+  --color-violet-900: #382845;
 }
 
 @layer base {

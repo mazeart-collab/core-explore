@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { analyseIA, analyseLocale, analyserPitch, countPropositions } from '../../lib/portrait/pitch'
+import { normaliserMotsCles } from '../../lib/portrait/model'
 import { useStoredState } from '../../lib/useStoredState'
 import { CHOIX, CONTRIBUTIONS_BY_ID, CURSEURS, INTERETS_BY_ID, MOTIVATIONS_BY_ID, SAVOIRS, VERBES } from '../../lib/portrait/referentiel'
 import { buttonPrimary, buttonSecondary } from '../ui'
@@ -16,6 +17,7 @@ const cles = (pr) => [
   ...pr.interets.map((id) => `interets:${id}`),
   ...pr.sens.map((id) => `sens:${id}`),
   ...pr.motivations.map((id) => `motivations:${id}`),
+  ...(pr.motsCles || []).map((k) => `motscles:${k.mot}`),
   ...Object.keys(pr.curseurs).map((id) => `curseurs:${id}`),
   ...Object.entries(pr.choix).flatMap(([g, c]) => Object.keys(c.valeurs).map((o) => `choix:${g}:${o}`)),
 ]
@@ -28,6 +30,7 @@ function fusionner(p, pr, retenues, etatsSavoirs) {
   pr.interets.forEach((id) => add('interets', id))
   pr.sens.forEach((id) => add('sens', id))
   pr.motivations.forEach((id) => add('motivations', id))
+  next.motsCles = normaliserMotsCles([...(next.motsCles || []), ...(pr.motsCles || []).filter((k) => retenues.has(`motscles:${k.mot}`))])
   for (const [id, c] of Object.entries(pr.curseurs)) if (retenues.has(`curseurs:${id}`)) next.curseurs[id] = c
   for (const [g, c] of Object.entries(pr.choix))
     for (const [o, etat] of Object.entries(c.valeurs))
@@ -203,6 +206,22 @@ export default function PitchBox({ portrait, setPortrait, onDone }) {
               )}
               {pr.motivations.length > 0 && (
                 <Groupe titre="Motivations">{pr.motivations.map((id) => chip(`motivations:${id}`, MOTIVATIONS_BY_ID[id].libelle, 'blue'))}</Groupe>
+              )}
+              {pr.motsCles?.length > 0 && (
+                <div>
+                  <p className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Vos mots-clés personnels</p>
+                  <p className="mb-2 text-xs text-slate-500">
+                    Les mots importants de votre texte qui ne rentrent dans aucune autre dimension. Ils serviront à chercher des métiers.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {pr.motsCles.map((k) => (
+                      <span key={k.mot} className="inline-flex flex-col">
+                        {chip(`motscles:${k.mot}`, k.mot, 'violet')}
+                        {k.variantes.length > 0 && <span className="mt-0.5 max-w-xs px-2 text-xs text-slate-500">Aussi : {k.variantes.join(', ')}</span>}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               )}
               {(Object.keys(pr.curseurs).length > 0 || Object.keys(pr.choix).length > 0) && (
                 <Groupe titre="Conditions de travail">
