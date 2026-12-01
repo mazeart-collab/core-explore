@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { comptesDisponibles, getSupabase } from './comptes'
+import { comptesDisponibles, effacerDonneesLocales, getSupabase } from './comptes'
 
 // Session de l'utilisateur connecté et son profil (rôle, nom, acceptation des conditions).
 // Quand les comptes sont désactivés, `actif` vaut false et rien n'est chargé : la V1 est inchangée.
@@ -62,7 +62,12 @@ export function AuthProvider({ children }) {
         })
         return error
       },
-      deconnexion: () => supabase.auth.signOut(),
+      deconnexion: async () => {
+        await supabase.auth.signOut()
+        // Appareil partagé : on ne laisse ni le portrait ni le panier derrière soi.
+        effacerDonneesLocales()
+        window.location.assign('/')
+      },
       majProfil: async (champs) => {
         const { error } = await supabase.from('profils').update(champs).eq('id', session.user.id)
         if (!error) await chargerProfil(supabase, session)

@@ -32,3 +32,27 @@ export function getSupabase() {
   )
   return clientPromise
 }
+
+// Erreurs d'enregistrement en ligne : signalées à l'interface (bandeau discret dans Layout).
+const abonnes = new Set()
+export function signalerErreurSauvegarde(erreur) {
+  console.error('sauvegarde', erreur?.code, erreur?.message)
+  abonnes.forEach((f) => f(erreur))
+}
+export function surErreurSauvegarde(f) {
+  abonnes.add(f)
+  return () => abonnes.delete(f)
+}
+
+/** Efface les données personnelles gardées sur l'appareil (à la déconnexion). */
+export function effacerDonneesLocales() {
+  for (const [stockage, cles] of [
+    [() => window.localStorage, ['core-explore:selection:v1', 'core-explore:proprietaire']],
+    [() => window.sessionStorage, ['core-explore:portrait:v2']],
+  ])
+    try {
+      cles.forEach((c) => stockage().removeItem(c))
+    } catch {
+      // stockage indisponible : rien à effacer
+    }
+}

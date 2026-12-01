@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../lib/AuthContext'
+import { surErreurSauvegarde } from '../lib/comptes'
 import { useMetiers } from '../lib/MetiersContext'
 import { useSelection } from '../lib/SelectionContext'
 import { HeartIcon } from './SelectionButtons'
@@ -149,6 +150,22 @@ function Footer() {
   )
 }
 
+function BandeauSauvegarde() {
+  const [erreur, setErreur] = useState(false)
+  useEffect(() => surErreurSauvegarde(() => setErreur(true)), [])
+  if (!erreur) return null
+  return (
+    <div role="alert" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+        <p>Vos dernières modifications n’ont pas pu être enregistrées en ligne. Vérifiez votre connexion internet.</p>
+        <button type="button" className="font-medium underline" onClick={() => setErreur(false)}>
+          Fermer
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -165,6 +182,7 @@ export default function Layout() {
         Aller au contenu
       </a>
       <Header />
+      <BandeauSauvegarde />
       <main id="contenu" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
