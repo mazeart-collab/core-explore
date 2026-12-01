@@ -149,4 +149,33 @@ select pg_temp.ok((select count(*) = 0 from public.mes_beneficiaires()), 'l''aut
 reset role;
 
 \echo 'Tests de l''étape 6 passés.'
+
+-- ── Étape 7 : durées de conservation (en administrateur)
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000d1', 'inactif-sans-rappel@test.fr'),
+  ('00000000-0000-0000-0000-0000000000d2', 'inactif-prevenu@test.fr'),
+  ('00000000-0000-0000-0000-0000000000d3', 'actif@test.fr');
+update public.profils set derniere_connexion = now() - interval '25 months' where id in ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d2');
+select pg_temp.ok((select count(*) = 2 from public.comptes_a_prevenir()), 'les comptes inactifs depuis 23 mois sont à prévenir');
+select public.marquer_rappel_envoye('00000000-0000-0000-0000-0000000000d2');
+update public.profils set rappel_suppression_envoye_le = now() - interval '31 days' where id = '00000000-0000-0000-0000-0000000000d2';
+-- Clôture restée sans réponse depuis 31 jours (B2 avec Christina)
+update public.liaisons set statut = 'cloture_demandee', cloture_demandee_le = now() - interval '31 days'
+  where beneficiaire_id = '00000000-0000-0000-0000-0000000000b2' and statut = 'active';
+insert into public.notes_consultant (liaison_id, consultant_id, beneficiaire_id, texte)
+  select id, consultant_id, beneficiaire_id, 'note' from public.liaisons where beneficiaire_id = '00000000-0000-0000-0000-0000000000b2' and statut <> 'close';
+select public.menage_quotidien() as menage \gset
+select pg_temp.ok(:'menage'::jsonb = '{"comptes_supprimes": 1, "liaisons_fermees": 1}', 'ménage : 1 compte supprimé, 1 liaison fermée');
+select pg_temp.ok((select count(*) = 1 from public.profils where id = '00000000-0000-0000-0000-0000000000d1'), 'pas de suppression sans rappel envoyé');
+select pg_temp.ok((select count(*) = 0 from public.profils where id = '00000000-0000-0000-0000-0000000000d2'), 'suppression 30 jours après le rappel');
+select pg_temp.ok((select count(*) = 0 from public.notes_consultant where beneficiaire_id = '00000000-0000-0000-0000-0000000000b2'), 'clôture sans réponse : notes supprimées');
+update public.profils set rappel_suppression_envoye_le = now() where id = '00000000-0000-0000-0000-0000000000d1';
+update public.profils set derniere_connexion = now() where id = '00000000-0000-0000-0000-0000000000d1';
+select pg_temp.ok((select rappel_suppression_envoye_le is null from public.profils where id = '00000000-0000-0000-0000-0000000000d1'), 'une connexion annule le rappel');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000d3', false);
+select pg_temp.refuse($$select public.menage_quotidien()$$, 'un utilisateur ne peut pas lancer le ménage');
+select pg_temp.refuse($$select * from public.comptes_a_prevenir()$$, 'un utilisateur ne lit pas la liste des comptes à prévenir');
+reset role;
+
 \echo 'Tous les tests sont passés.'

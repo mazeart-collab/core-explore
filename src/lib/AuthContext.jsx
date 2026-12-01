@@ -29,6 +29,9 @@ export function AuthProvider({ children }) {
       if (annule) return
       setSession(data.session)
       await chargerProfil(sb, data.session)
+      // Chaque visite compte comme une connexion (suppression après 24 mois sans connexion).
+      if (data.session)
+        sb.from('profils').update({ derniere_connexion: new Date().toISOString() }).eq('id', data.session.user.id).then(() => {})
       if (!annule) setStatut('pret')
       abonnement = sb.auth.onAuthStateChange((evenement, s) => {
         setSession(s)
@@ -66,6 +69,14 @@ export function AuthProvider({ children }) {
       connexionMotDePasse: async (email, password) => {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
         return error
+      },
+      supprimerCompte: async () => {
+        const { error } = await supabase.rpc('supprimer_mon_compte')
+        if (error) return error
+        await supabase.auth.signOut().catch(() => {})
+        effacerDonneesLocales()
+        window.location.assign('/?compte-supprime')
+        return null
       },
       deconnexion: async () => {
         await supabase.auth.signOut()

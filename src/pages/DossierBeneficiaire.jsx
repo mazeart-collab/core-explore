@@ -1,46 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import PanierLecture from '../components/PanierLecture'
 import Synthese from '../components/portrait/Synthese'
 import { ConfirmDialog, DataGate, PageTitle, buttonPrimary, buttonSecondary } from '../components/ui'
 import { useAuth } from '../lib/AuthContext'
-import { useMetiers } from '../lib/MetiersContext'
 import { normalizePortrait } from '../lib/portrait/model'
 import { quotasDe } from '../lib/quotas'
-import { clean } from '../lib/text'
 import { STATUTS } from '../lib/statuts'
 
 const dateFr = (d) => (d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }) : '')
 const rien = () => {}
-
-function Panier({ panier }) {
-  const { byCode } = useMetiers()
-  const favoris = Object.entries(panier?.favoris ?? {}).sort((a, b) => (a[1].date < b[1].date ? 1 : -1))
-  const ecartes = Object.keys(panier?.ecartes ?? {})
-  return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5">
-      <h2 className="font-semibold text-slate-900">Panier de métiers ({favoris.length})</h2>
-      {!favoris.length ? (
-        <p className="mt-2 text-sm text-slate-600">Aucun métier gardé pour l’instant.</p>
-      ) : (
-        <ul className="mt-3 space-y-3">
-          {favoris.map(([code, info]) => (
-            <li key={code} className="text-sm">
-              <Link to={`/metier/${code}`} className="font-medium text-teal-800 hover:underline">
-                {byCode[code] ? clean(byCode[code].intitule) : code}
-              </Link>
-              {info.note?.trim() && <p className="mt-0.5 whitespace-pre-line text-slate-600">Sa note : {info.note.trim()}</p>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {ecartes.length > 0 && (
-        <p className="mt-3 text-xs text-slate-500">
-          Métiers écartés : {ecartes.map((c) => (byCode[c] ? clean(byCode[c].intitule) : c)).join(', ')}
-        </p>
-      )}
-    </section>
-  )
-}
 
 function Notes({ beneficiaireId, liaisonId }) {
   const { supabase, session } = useAuth()
@@ -202,7 +171,7 @@ export default function DossierBeneficiaire() {
       </PageTitle>
       <DataGate>
         <Synthese portrait={etat.portrait} setPortrait={rien} onEdit={rien} onReset={rien} onResultats={rien} lectureSeule />
-        <Panier panier={etat.panier} />
+        <PanierLecture panier={etat.panier} />
       </DataGate>
       <Notes beneficiaireId={id} liaisonId={etat.liaisonId} />
       <Quota beneficiaire={b} onChange={() => lire().then(setEtat)} />

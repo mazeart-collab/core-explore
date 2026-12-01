@@ -50,9 +50,15 @@ export default function MonConsultant() {
 
   useEffect(() => {
     let annule = false
-    lire().then((r) => !annule && appliquer(r))
+    const rafraichir = () => document.visibilityState === 'visible' && lire().then((r) => !annule && appliquer(r))
+    rafraichir()
+    // Mise à jour au retour sur l'onglet (ex. : le consultant vient de clôturer le bilan).
+    document.addEventListener('visibilitychange', rafraichir)
+    window.addEventListener('focus', rafraichir)
     return () => {
       annule = true
+      document.removeEventListener('visibilitychange', rafraichir)
+      window.removeEventListener('focus', rafraichir)
     }
   }, [lire])
 

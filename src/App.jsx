@@ -7,11 +7,13 @@ import { MetiersProvider } from './lib/MetiersContext'
 import { SelectionProvider } from './lib/SelectionContext'
 import About from './pages/About'
 import Catalogue from './pages/Catalogue'
+import Confidentialite from './pages/Confidentialite'
 import Connexion from './pages/Connexion'
 import DossierBeneficiaire from './pages/DossierBeneficiaire'
 import EspaceConsultant from './pages/EspaceConsultant'
 import Explorer from './pages/Explorer'
 import Home from './pages/Home'
+import MesDonnees from './pages/MesDonnees'
 import MetierPage from './pages/MetierPage'
 import MonCompte from './pages/MonCompte'
 import NotFound from './pages/NotFound'
@@ -31,12 +33,14 @@ export default function App() {
             <Route path="connexion" element={<Connexion />} />
             <Route path="mon-compte" element={<MonCompte />} />
             <Route path="rejoindre/:code" element={<Rejoindre />} />
+            <Route path="confidentialite" element={<Confidentialite />} />
             {/* Pages de l'outil : réservées aux personnes connectées quand les comptes sont actifs. */}
             <Route element={<RequireAuth />}>
               <Route path="univers" element={<Catalogue />} />
               <Route path="ce-qui-m-anime" element={<Explorer />} />
               <Route path="metier/:code" element={<MetierPage />} />
               <Route path="panier" element={<Panier />} />
+              <Route path="mes-donnees" element={<MesDonnees />} />
               <Route element={<RequireConsultant />}>
                 <Route path="consultant" element={<EspaceConsultant />} />
                 <Route path="consultant/:id" element={<DossierBeneficiaire />} />

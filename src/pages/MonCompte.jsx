@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import MonConsultant, { CLE_CODE_EN_ATTENTE } from '../components/MonConsultant'
-import { PageTitle, buttonPrimary, buttonSecondary } from '../components/ui'
+import { ConfirmDialog, PageTitle, buttonPrimary, buttonSecondary } from '../components/ui'
 import { useAuth } from '../lib/AuthContext'
 import { cheminRetour } from '../lib/retour'
 
@@ -89,7 +89,9 @@ function PremiereConnexion({ retour }) {
 }
 
 function Compte() {
-  const { email, profil, majProfil, deconnexion } = useAuth()
+  const { email, profil, majProfil, deconnexion, supprimerCompte } = useAuth()
+  const [supprimer, setSupprimer] = useState(false)
+  const [erreurSuppr, setErreurSuppr] = useState('')
   const [nom, setNom] = useState(profil?.nom ?? '')
   const [message, setMessage] = useState('')
 
@@ -134,7 +136,37 @@ function Compte() {
         <div className="mt-3">
           <Conditions />
         </div>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <Link to="/mes-donnees" className={buttonSecondary}>
+            Voir et télécharger mes données
+          </Link>
+          <button type="button" className="text-sm font-medium text-rose-700 underline" onClick={() => setSupprimer(true)}>
+            Supprimer mon compte
+          </button>
+          <Link to="/confidentialite" className="text-sm text-slate-600 underline">
+            Politique de confidentialité
+          </Link>
+        </div>
+        {erreurSuppr && (
+          <p className="mt-2 text-sm text-red-700" role="alert">
+            {erreurSuppr}
+          </p>
+        )}
       </section>
+      <ConfirmDialog
+        open={supprimer}
+        title="Supprimer définitivement votre compte ?"
+        confirmLabel="Supprimer mon compte"
+        onCancel={() => setSupprimer(false)}
+        onConfirm={async () => {
+          setSupprimer(false)
+          const err = await supprimerCompte()
+          if (err) setErreurSuppr('La suppression a échoué. Réessayez, ou contactez votre consultant·e.')
+        }}
+      >
+        Votre portrait, votre panier, vos notes et le partage avec votre consultant·e seront effacés immédiatement et ne
+        pourront pas être récupérés. Pensez à télécharger vos données avant, si vous souhaitez les garder.
+      </ConfirmDialog>
       <button type="button" className={buttonSecondary} onClick={deconnexion}>
         Se déconnecter
       </button>

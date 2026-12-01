@@ -128,8 +128,8 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
             <p className="mt-2 text-sm text-slate-600">
               {lectureSeule
                 ? n
-                  ? 'Critères renseignés par le bénéficiaire.'
-                  : 'Le bénéficiaire n’a encore renseigné aucun critère.'
+                  ? 'Critères renseignés dans « Je trouve ce qui m’anime ».'
+                  : 'Aucun critère renseigné pour l’instant.'
                 : n
                 ? 'Voici ce que vous avez renseigné. Supprimez un critère d’un clic, ou modifiez une dimension. Rien n’est obligatoire.'
                 : 'Votre portrait est vide pour l’instant. Commencez par la dimension de votre choix.'}
