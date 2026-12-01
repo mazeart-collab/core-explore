@@ -27,6 +27,9 @@ Sans clé, le site fonctionne entièrement ; seul le bouton « Traduire en crit�
 
 Les comptes bénéficiaire / consultant se préparent sur une branche dédiée, d'après le plan validé le 01/12/2026. Tout le code est inactif tant que la variable `VITE_COMPTES_ACTIFS` ne vaut pas `oui` (voir `src/lib/comptes.js`). Base et connexion : Supabase, région Paris. La version en ligne avant ce chantier est marquée par le tag `v1-stable`.
 
+- `supabase/migrations/` : scripts de la base, à exécuter dans l'ordre dans Supabase > SQL Editor.
+- `supabase/tests/lancer.sh` : vérifie les règles d'accès sur une base PostgreSQL jetable (lancé automatiquement par GitHub Actions à chaque modification de `supabase/`).
+
 ## Démarrage
 
 ```bash
