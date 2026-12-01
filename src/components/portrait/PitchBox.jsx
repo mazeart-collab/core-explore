@@ -148,6 +148,7 @@ export default function PitchBox({ portrait, setPortrait, onDone }) {
                 {pr.source === 'locale' && !sansIA && !pr.repli && (
                   <p className="mt-1 text-xs text-slate-500">
                     L’analyse par intelligence artificielle n’est pas disponible pour le moment : votre texte a été analysé sur votre appareil.
+                    {pr.panne && ` (raison : ${pr.panne})`}
                   </p>
                 )}
                 {pr.restant?.jour != null && (
