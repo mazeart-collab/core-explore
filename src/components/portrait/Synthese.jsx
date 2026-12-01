@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { countPortrait, isPerso, persoLabel, priorites } from '../../lib/portrait/model'
 import {
   CHOIX,
@@ -14,14 +15,19 @@ import { SyntheseSavoirs } from './DimSavoirs'
 import { Icone, Numero } from './theme'
 import { THEMES } from './themes'
 
+// Lecture seule : vue du consultant (aucun bouton de modification).
+const LectureSeule = createContext(false)
+
 function Puce({ children, couleur, onRemove, tone }) {
   const t = THEMES[couleur]
+  const lectureSeule = useContext(LectureSeule)
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1.5 text-sm font-medium ${tone === 'eviter' ? 'bg-rose-50 text-rose-800 ring-1 ring-rose-200' : t.doux}`}
     >
       {tone === 'eviter' && <Icone nom="interdit" size={13} />}
       {children}
+      {!lectureSeule && (
       <button
         type="button"
         onClick={onRemove}
@@ -30,17 +36,20 @@ function Puce({ children, couleur, onRemove, tone }) {
       >
         <Icone nom="croix" size={11} strokeWidth={3} />
       </button>
+      )}
     </span>
   )
 }
 
 function Bloc({ dimension, titre, onEdit, children }) {
   const d = DIMENSIONS_BY_ID[dimension]
+  const lectureSeule = useContext(LectureSeule)
   return (
     <section className={`rounded-2xl border bg-white p-4 sm:p-5 ${THEMES[d.couleur].carte.split(' ')[0]}`}>
       <div className="mb-3 flex items-center gap-3">
         <Numero dimension={d} size="sm" />
         <h3 className="flex-1 font-semibold text-slate-900">{titre || d.titre}</h3>
+        {!lectureSeule && (
         <button
           type="button"
           onClick={() => onEdit(dimension)}
@@ -49,6 +58,7 @@ function Bloc({ dimension, titre, onEdit, children }) {
           <Icone nom="crayon" size={13} />
           Modifier
         </button>
+        )}
       </div>
       {children}
     </section>
@@ -67,7 +77,7 @@ function MiniCurseur({ pos }) {
 }
 
 /** Étape 7 : « Mon portrait professionnel ». Seuls les critères renseignés apparaissent. */
-export default function Synthese({ portrait, setPortrait, onEdit, onReset, onResultats }) {
+export default function Synthese({ portrait, setPortrait, onEdit, onReset, onResultats, lectureSeule = false }) {
   const n = countPortrait(portrait)
   const without = (key, id) => setPortrait((p) => ({ ...p, [key]: p[key].filter((x) => x !== id) }))
   const removeSavoir = (id) =>
@@ -103,6 +113,7 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
   const label = (id, map) => (isPerso(id) ? persoLabel(id) : map[id]?.libelle || id)
 
   return (
+    <LectureSeule.Provider value={lectureSeule}>
     <section aria-labelledby="titre-synthese" className="space-y-5">
       <header className={`rounded-2xl border p-5 sm:p-6 ${THEMES.teal.bandeau}`}>
         <div className="flex items-start gap-4">
@@ -112,10 +123,14 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Étape 7 · Synthèse</p>
             <h2 id="titre-synthese" className="mt-1 text-xl font-semibold text-slate-900 sm:text-2xl">
-              Mon portrait professionnel
+              {lectureSeule ? 'Portrait professionnel' : 'Mon portrait professionnel'}
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              {n
+              {lectureSeule
+                ? n
+                  ? 'Critères renseignés dans « Je trouve ce qui m’anime ».'
+                  : 'Aucun critère renseigné pour l’instant.'
+                : n
                 ? 'Voici ce que vous avez renseigné. Supprimez un critère d’un clic, ou modifiez une dimension. Rien n’est obligatoire.'
                 : 'Votre portrait est vide pour l’instant. Commencez par la dimension de votre choix.'}
             </p>
@@ -139,7 +154,7 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
 
           {Object.keys(portrait.savoirs).length > 0 && (
             <Bloc dimension="savoirs" titre="Mes savoir-faire" onEdit={onEdit}>
-              <SyntheseSavoirs portrait={portrait} onRemove={removeSavoir} compact />
+              <SyntheseSavoirs portrait={portrait} onRemove={lectureSeule ? undefined : removeSavoir} compact />
             </Bloc>
           )}
 
@@ -266,6 +281,7 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
         </div>
       )}
 
+      {!lectureSeule && (
       <footer className="no-print flex flex-col gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row">
           <button type="button" className={buttonSecondary} onClick={() => onEdit(null)}>
@@ -286,6 +302,8 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
           <Icone nom="fleche" size={16} className="ml-1.5" />
         </button>
       </footer>
+      )}
     </section>
+    </LectureSeule.Provider>
   )
 }

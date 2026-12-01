@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo } from 'react'
-import { useStoredState } from './useStoredState'
+import { useSyncedState } from './useSyncedState'
 
 // « Mon panier de métiers » : favoris (avec note personnelle) et métiers écartés,
 // sauvegardés sur l'appareil de l'utilisateur.
@@ -12,7 +12,9 @@ function revive(raw) {
 }
 
 export function SelectionProvider({ children }) {
-  const [selection, setSelection] = useStoredState('core-explore:selection:v1', EMPTY, revive)
+  const [selection, setSelection] = useSyncedState('paniers', 'core-explore:selection:v1', EMPTY, revive, {
+    estVide: (s) => !Object.keys(s.favoris).length && !Object.keys(s.ecartes).length,
+  })
 
   const toggle = useCallback(
     (list, code) =>

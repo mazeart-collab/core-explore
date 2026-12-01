@@ -1,0 +1,16 @@
+name: Tests des règles d'accès (comptes)
+
+on:
+  push:
+    paths: ['supabase/**']
+  pull_request:
+    paths: ['supabase/**']
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lancer les tests sur une base PostgreSQL jetable
+        run: bash supabase/tests/lancer.sh

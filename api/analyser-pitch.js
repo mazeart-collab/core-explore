@@ -5,7 +5,10 @@
 // Le texte n'est ni journalisé ni conservé.
 // Variables d'environnement : ANTHROPIC_API_KEY (obligatoire), ANTHROPIC_MODEL (facultatif).
 // Sans clé, la page utilise l'analyse locale par mots-clés.
+// Comptes actifs (VITE_COMPTES_ACTIFS=oui) : connexion obligatoire et quotas par personne (api/_lib/quotas.js).
 import Anthropic from '@anthropic-ai/sdk'
+import { comptesActifs, verifierQuota } from './_lib/quotas.js'
+import { coutUsd } from '../src/lib/quotas.js'
 import {
   AIME_FAMILLES,
   CHOIX_GROUPES,
@@ -148,6 +151,12 @@ export default async function handler(req, res) {
   if (!text) return res.status(400).json({ error: 'Texte manquant' })
   if (text.length > MAX_LENGTH) return res.status(400).json({ error: `Texte trop long (${MAX_LENGTH} caractères maximum)` })
 
+  let quota = null
+  if (comptesActifs()) {
+    quota = await verifierQuota(req)
+    if (!quota.ok) return res.status(quota.status).json({ error: quota.error, code: quota.code })
+  }
+
   try {
     const client = new Anthropic()
     const response = await client.messages.create({
@@ -160,7 +169,9 @@ export default async function handler(req, res) {
     const out = response.content.find((b) => b.type === 'text')?.text
     if (response.stop_reason === 'refusal' || !out) return res.status(502).json({ error: 'Réponse inexploitable' })
     const raw = JSON.parse(out)
+    if (quota) await quota.enregistrer('analyser-pitch', MODEL, response.usage, coutUsd(response.usage))
     return res.status(200).json({
+      restant: quota?.restant ?? null,
       propositions: toPropositions(raw),
       resume: typeof raw.resume === 'string' ? raw.resume.trim().slice(0, 400) : '',
     })

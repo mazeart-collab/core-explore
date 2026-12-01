@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useAuth } from '../lib/AuthContext'
+import { surErreurSauvegarde } from '../lib/comptes'
 import { useMetiers } from '../lib/MetiersContext'
 import { useSelection } from '../lib/SelectionContext'
 import { HeartIcon } from './SelectionButtons'
@@ -38,6 +40,26 @@ function PanierButton() {
   )
 }
 
+function CompteButton({ mobile = false }) {
+  const { actif, statut, session, profil } = useAuth()
+  if (!actif || statut === 'chargement') return null
+  const consultant = ['consultant', 'admin'].includes(profil?.role)
+  return (
+    <NavLink
+      to={session ? (consultant ? '/consultant' : '/mon-compte') : '/connexion'}
+      className={({ isActive }) =>
+        mobile
+          ? navClass({ isActive })
+          : `hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors sm:inline-block ${
+              isActive ? 'bg-teal-50 text-teal-800' : 'text-slate-700 hover:bg-slate-100'
+            }`
+      }
+    >
+      {session ? (consultant ? 'Espace consultant' : 'Mon compte') : 'Se connecter'}
+    </NavLink>
+  )
+}
+
 function Header() {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
@@ -68,6 +90,7 @@ function Header() {
           </ul>
         </nav>
         <PanierButton />
+        <CompteButton />
         <button
           type="button"
           className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
@@ -92,6 +115,9 @@ function Header() {
                 </NavLink>
               </li>
             ))}
+            <li className="sm:hidden">
+              <CompteButton mobile />
+            </li>
           </ul>
         </nav>
       )}
@@ -113,15 +139,39 @@ export function DataCount({ className = '' }) {
 }
 
 function Footer() {
+  const { actif } = useAuth()
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white print:hidden">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <p>
           Source officielle : ROME 4.0 (France Travail), Licence Ouverte. Repères complémentaires enrichis par IA.
         </p>
-        <DataCount />
+        <span className="flex gap-4">
+          {actif && (
+            <Link to="/confidentialite" className="hover:underline">
+              Confidentialité
+            </Link>
+          )}
+          <DataCount />
+        </span>
       </div>
     </footer>
+  )
+}
+
+function BandeauSauvegarde() {
+  const [erreur, setErreur] = useState(false)
+  useEffect(() => surErreurSauvegarde(() => setErreur(true)), [])
+  if (!erreur) return null
+  return (
+    <div role="alert" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+        <p>Vos dernières modifications n’ont pas pu être enregistrées en ligne. Vérifiez votre connexion internet.</p>
+        <button type="button" className="font-medium underline" onClick={() => setErreur(false)}>
+          Fermer
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -141,6 +191,7 @@ export default function Layout() {
         Aller au contenu
       </a>
       <Header />
+      <BandeauSauvegarde />
       <main id="contenu" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>

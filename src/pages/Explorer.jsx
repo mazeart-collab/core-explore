@@ -15,7 +15,7 @@ import { THEMES } from '../components/portrait/themes'
 import { ConfirmDialog, DataGate, PageTitle, buttonPrimary, buttonSecondary } from '../components/ui'
 import { DIMENSION_IDS, EMPTY_PORTRAIT, countByDimension, countPortrait, dimensionsRenseignees, normalizePortrait, resetDimension } from '../lib/portrait/model'
 import { DIMENSIONS, DIMENSIONS_BY_ID, SYNTHESE } from '../lib/portrait/referentiel'
-import { useStoredState } from '../lib/useStoredState'
+import { useSyncedState } from '../lib/useSyncedState'
 
 // Réponses conservées pendant la session de navigation uniquement (effacées à la fermeture de l'onglet).
 const STORAGE_KEY = 'core-explore:portrait:v2'
@@ -170,7 +170,10 @@ function Accueil({ portrait, setPortrait, go }) {
 }
 
 function ExplorerContent() {
-  const [portrait, setPortrait] = useStoredState(STORAGE_KEY, EMPTY_PORTRAIT, normalizePortrait, { session: true })
+  const [portrait, setPortrait] = useSyncedState('portraits', STORAGE_KEY, EMPTY_PORTRAIT, normalizePortrait, {
+    session: true,
+    estVide: (p) => countPortrait(p) === 0 && !p.pitch?.trim(),
+  })
   const [params, setParams] = useSearchParams()
   const [confirmReset, setConfirmReset] = useState(false)
   const etape = params.get('etape')
