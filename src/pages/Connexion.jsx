@@ -11,8 +11,8 @@ export default function Connexion() {
   const [email, setEmail] = useState('')
   const [etat, setEtat] = useState('saisie') // saisie | envoi | envoye | erreur
   const [message, setMessage] = useState('')
-  // Mode test (?test) : mot de passe, pour les comptes créés à la main dans Supabase.
-  const modeTest = params.has('test')
+  // Secours : mot de passe, pour les comptes auxquels l'équipe a donné un mot de passe dans Supabase.
+  const [modeTest, setModeTest] = useState(params.has('mot-de-passe'))
   const [motDePasse, setMotDePasse] = useState('')
 
   if (!actif) return <Navigate to="/" replace />
@@ -72,7 +72,7 @@ export default function Connexion() {
           </label>
           {modeTest && (
             <label className="block">
-              <span className="text-sm font-medium text-slate-700">Mot de passe (compte de test)</span>
+              <span className="text-sm font-medium text-slate-700">Mot de passe</span>
               <input
                 type="password"
                 required
@@ -91,6 +91,21 @@ export default function Connexion() {
           <button type="submit" className={`${buttonPrimary} w-full`} disabled={etat === 'envoi' || !email.trim()}>
             {etat === 'envoi' ? 'Envoi…' : modeTest ? 'Se connecter' : 'Recevoir mon lien de connexion'}
           </button>
+          <button
+            type="button"
+            className="w-full text-sm font-medium text-teal-800 underline"
+            onClick={() => {
+              setModeTest(!modeTest)
+              setEtat('saisie')
+            }}
+          >
+            {modeTest ? 'Recevoir plutôt un lien par e-mail' : 'Se connecter avec un mot de passe'}
+          </button>
+          {modeTest && (
+            <p className="text-xs text-slate-500">
+              Pas de mot de passe ? Demandez-en un à votre consultant·e, ou recevez un lien par e-mail.
+            </p>
+          )}
           <p className="text-xs text-slate-500">
             CORE Explore est proposé par votre consultant·e en bilan de compétences. Si vous n’avez pas encore de compte,
             il sera créé à la première connexion.
