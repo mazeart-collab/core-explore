@@ -1,3 +1,4 @@
+import { getSupabase } from '../comptes'
 // Analyse du pitch libre, sans service externe : extraction par mots-clés, synonymes et négations.
 //
 // Architecture : `analyserPitch(texte, { fournisseur })` accepte un fournisseur d'analyse.
@@ -164,14 +165,24 @@ export function analyseLocale(texte) {
  * (clé absente, réseau…) : l'appelant revient alors à l'analyse locale.
  */
 export async function analyseIA(texte) {
+  const headers = { 'Content-Type': 'application/json' }
+  const sb = await getSupabase()
+  if (sb) {
+    const { data } = await sb.auth.getSession()
+    if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`
+  }
   const r = await fetch('/api/analyser-pitch', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ text: texte }),
   })
   const data = await r.json().catch(() => null)
-  if (!r.ok || !data?.propositions) throw new Error(data?.error || `HTTP ${r.status}`)
-  return { ...data.propositions, resume: data.resume || '' }
+  if (!r.ok || !data?.propositions) {
+    const e = new Error(data?.error || `HTTP ${r.status}`)
+    if (r.status === 429) e.quota = true // quota atteint : message à montrer à la personne
+    throw e
+  }
+  return { ...data.propositions, resume: data.resume || '', restant: data.restant ?? null }
 }
 
 /**
@@ -184,8 +195,9 @@ export async function analyserPitch(texte, { fournisseur = analyseLocale } = {})
   if (fournisseur !== analyseLocale) {
     try {
       return { ...vide, ...(await fournisseur(texte)), source: 'ia' }
-    } catch {
-      // Service indisponible : analyse locale, sans rien envoyer.
+    } catch (e) {
+      // Service indisponible ou quota atteint : analyse locale, sans rien envoyer.
+      if (e?.quota) return { ...vide, ...analyseLocale(texte), source: 'locale', repli: e.message }
     }
   }
   return { ...vide, ...analyseLocale(texte), source: 'locale' }

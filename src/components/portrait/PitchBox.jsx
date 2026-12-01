@@ -130,6 +130,11 @@ export default function PitchBox({ portrait, setPortrait, onDone }) {
 
       {pr && (
         <div className="rounded-2xl border border-teal-200 bg-white p-4 sm:p-5" aria-live="polite">
+          {pr.repli && (
+            <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {pr.repli} Votre texte a été analysé sur votre appareil, de façon plus sommaire.
+            </p>
+          )}
           {!nb ? (
             <p className="text-sm text-slate-600">
               Aucun critère n’a été reconnu. Essayez des verbes d’action (concevoir, aider, réparer…) et des conditions
@@ -140,9 +145,14 @@ export default function PitchBox({ portrait, setPortrait, onDone }) {
               <div>
                 <h3 className="font-semibold text-slate-900">Voici ce que nous avons compris</h3>
                 {pr.resume && <p className="mt-1 text-sm italic text-slate-700">« {pr.resume} »</p>}
-                {pr.source === 'locale' && !sansIA && (
+                {pr.source === 'locale' && !sansIA && !pr.repli && (
                   <p className="mt-1 text-xs text-slate-500">
                     L’analyse par intelligence artificielle n’est pas disponible pour le moment : votre texte a été analysé sur votre appareil.
+                  </p>
+                )}
+                {pr.restant?.jour != null && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    Analyses par IA restantes aujourd’hui : {Math.max(0, pr.restant.jour)}
                   </p>
                 )}
                 <p className="text-sm text-slate-600">
