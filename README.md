@@ -23,6 +23,10 @@ La fonction serveur `api/analyser-pitch.js` (Vercel) traduit la description libr
 
 Sans clé, le site fonctionne entièrement ; seul le bouton « Traduire en critères » affiche un message indiquant que la fonction n'est pas disponible.
 
+## Comptes (V2, en préparation)
+
+Les comptes bénéficiaire / consultant se préparent sur une branche dédiée, d'après le plan validé le 01/12/2026. Tout le code est inactif tant que la variable `VITE_COMPTES_ACTIFS` ne vaut pas `oui` (voir `src/lib/comptes.js`). Base et connexion : Supabase, région Paris. La version en ligne avant ce chantier est marquée par le tag `v1-stable`.
+
 ## Démarrage
 
 ```bash
