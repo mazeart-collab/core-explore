@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useAuth } from '../lib/AuthContext'
 import { useMetiers } from '../lib/MetiersContext'
 import { useSelection } from '../lib/SelectionContext'
 import { HeartIcon } from './SelectionButtons'
@@ -38,6 +39,25 @@ function PanierButton() {
   )
 }
 
+function CompteButton({ mobile = false }) {
+  const { actif, statut, session } = useAuth()
+  if (!actif || statut === 'chargement') return null
+  return (
+    <NavLink
+      to={session ? '/mon-compte' : '/connexion'}
+      className={({ isActive }) =>
+        mobile
+          ? navClass({ isActive })
+          : `hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-colors sm:inline-block ${
+              isActive ? 'bg-teal-50 text-teal-800' : 'text-slate-700 hover:bg-slate-100'
+            }`
+      }
+    >
+      {session ? 'Mon compte' : 'Se connecter'}
+    </NavLink>
+  )
+}
+
 function Header() {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
@@ -68,6 +88,7 @@ function Header() {
           </ul>
         </nav>
         <PanierButton />
+        <CompteButton />
         <button
           type="button"
           className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
@@ -92,6 +113,9 @@ function Header() {
                 </NavLink>
               </li>
             ))}
+            <li className="sm:hidden">
+              <CompteButton mobile />
+            </li>
           </ul>
         </nav>
       )}
