@@ -53,3 +53,29 @@ describe('analyse locale du pitch', () => {
     expect(r.curseurs.environnement.pos).toBe(5)
   })
 })
+
+describe('mots-clés libres (dimension 7), analyse locale', () => {
+  it('repère les sujets cités après « j’aime », sans répéter les activités ni les critères déjà reconnus', () => {
+    const r = analyseLocale('J’aime bien l’IA et les poissons. Je suis passionné par la plongée et les chevaux, j’adore organiser des événements.')
+    const mots = r.motsCles.map((k) => k.mot)
+    expect(mots).toContain('poissons')
+    expect(mots).toContain('plongée')
+    expect(mots.map((m) => m.toLowerCase())).toContain('ia')
+    expect(mots).not.toContain('chevaux') // déjà couvert par « Animaux »
+    expect(mots.some((m) => /organiser/.test(m))).toBe(false) // activité, pas un sujet
+  })
+  it('ne propose rien sans formule d’intérêt', () => {
+    expect(analyseLocale('Je cherche un poste stable près de chez moi.').motsCles).toEqual([])
+  })
+})
+
+import { normaliserMotsCles } from './model'
+describe('normaliserMotsCles', () => {
+  it('dédoublonne sans tenir compte de la casse ni des accents, borne et nettoie', () => {
+    const r = normaliserMotsCles([' Poissons ', { mot: 'poissons', variantes: [] }, { mot: 'Pêche', variantes: ['peche', 'pêche à la ligne', 12] }, '', null])
+    expect(r.map((x) => x.mot)).toEqual(['Poissons', 'Pêche'])
+    expect(r[1].variantes).toEqual(['pêche à la ligne'])
+    expect(normaliserMotsCles(Array.from({ length: 30 }, (_, i) => `mot${i}`))).toHaveLength(12)
+    expect(normaliserMotsCles('pas une liste')).toEqual([])
+  })
+})

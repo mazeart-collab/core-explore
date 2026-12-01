@@ -14,7 +14,7 @@ export const slug = (s) =>
     .replace(/^_|_$/g, '')
 
 // ---------------------------------------------------------------------------
-// Les six dimensions et la synthèse
+// Les sept dimensions et la synthèse
 // ---------------------------------------------------------------------------
 
 export const DIMENSIONS = [
@@ -89,12 +89,29 @@ export const DIMENSIONS = [
     couleur: 'sky',
     icone: 'curseurs',
   },
+  {
+    id: 'motscles',
+    court: 'Mots-clés',
+    numero: 7,
+    titre: 'Mes mots-clés personnels',
+    question: 'Quels sujets, lieux ou passions me tiennent à cœur, au-delà des autres dimensions ?',
+    description: 'Les mots importants de votre description qui n’entrent dans aucune autre dimension. Ils servent aussi à chercher des métiers.',
+    consigne:
+      'Ajoutez les mots qui comptent pour vous et que les autres dimensions ne couvrent pas : un sujet, un animal, un outil, un lieu, une passion… Les métiers dont la fiche en parle seront mieux classés.',
+    couleur: 'violet',
+    icone: 'etiquette',
+  },
 ]
+
+/** Limites des mots-clés personnels (dimension 7). */
+export const MOTS_CLES_MAX = 12
+export const MOT_CLE_LONGUEUR = 40
+export const VARIANTES_MAX = 5
 
 export const SYNTHESE = {
   id: 'synthese',
   court: 'Mon portrait',
-  numero: 7,
+  numero: 8,
   titre: 'Mon portrait professionnel',
   description: 'La synthèse de vos critères, avant de découvrir vos pistes.',
   couleur: 'teal',

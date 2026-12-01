@@ -76,7 +76,7 @@ function MiniCurseur({ pos }) {
   )
 }
 
-/** Étape 7 : « Mon portrait professionnel ». Seuls les critères renseignés apparaissent. */
+/** Étape finale : « Mon portrait professionnel ». Seuls les critères renseignés apparaissent. */
 export default function Synthese({ portrait, setPortrait, onEdit, onReset, onResultats, lectureSeule = false }) {
   const n = countPortrait(portrait)
   const without = (key, id) => setPortrait((p) => ({ ...p, [key]: p[key].filter((x) => x !== id) }))
@@ -121,7 +121,7 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
             <Icone nom={SYNTHESE.icone} size={26} />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Étape 7 · Synthèse</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Étape {SYNTHESE.numero} · Synthèse</p>
             <h2 id="titre-synthese" className="mt-1 text-xl font-semibold text-slate-900 sm:text-2xl">
               {lectureSeule ? 'Portrait professionnel' : 'Mon portrait professionnel'}
             </h2>
@@ -223,6 +223,18 @@ export default function Synthese({ portrait, setPortrait, onEdit, onReset, onRes
                 {autresMotivations.map((id) => (
                   <Puce key={id} couleur="blue" onRemove={() => without('motivations', id)}>
                     {`${MOTIVATIONS_BY_ID[id]?.icone} ${MOTIVATIONS_BY_ID[id]?.libelle}`}
+                  </Puce>
+                ))}
+              </div>
+            </Bloc>
+          )}
+
+          {portrait.motsCles.length > 0 && (
+            <Bloc dimension="motscles" onEdit={onEdit}>
+              <div className="flex flex-wrap gap-2">
+                {portrait.motsCles.map((k) => (
+                  <Puce key={k.mot} couleur="violet" onRemove={() => setPortrait((p) => ({ ...p, motsCles: p.motsCles.filter((x) => x.mot !== k.mot) }))}>
+                    {k.mot}
                   </Puce>
                 ))}
               </div>

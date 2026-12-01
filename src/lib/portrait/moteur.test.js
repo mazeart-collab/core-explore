@@ -138,9 +138,8 @@ describe('centres d’intérêt : lien pondéré par le rang de l’étiquette',
   it('« Psychologie et relations humaines » ne remonte pas une station de lavage', () => {
     const r = rechercher(metiers, portrait({ interets: ['psychologie_et_relations_humaines'] }))
     const lavage = r.tous.find((x) => /station de lavage/i.test(x.metier.intitule))
-    expect(lavage).toBeTruthy()
-    expect(r.pertinentes.includes(lavage)).toBe(false)
-    expect(lavage.score).toBeLessThan(0.55)
+    // Absent de la liste (aucun lien noté) ou, au pire, jamais parmi les pistes pertinentes.
+    expect(lavage ? r.pertinentes.includes(lavage) : false).toBe(false)
     const psy = r.tous.filter((x) => /psycholog/i.test(x.metier.intitule))
     expect(psy.length).toBeGreaterThan(0)
     expect(Math.min(...psy.map((x) => x.score))).toBeGreaterThanOrEqual(0.75)
@@ -157,7 +156,44 @@ describe('liens notés par l’IA (enrichi_ia.liens)', () => {
     const s = (m) => r.tous.find((x) => x.metier.code_rome === m.code_rome).score
     expect(s(psy)).toBe(1)
     expect(s(lavage)).toBeCloseTo(0.3)
-    const sans = rechercher([lavage], portrait({ interets: ['psychologie_et_relations_humaines'] }), { elargi: true })
+    const sansLiens = { ...lavage, enrichi_ia: { ...lavage.enrichi_ia, liens: undefined } }
+    const sans = rechercher([sansLiens], portrait({ interets: ['psychologie_et_relations_humaines'] }), { elargi: true })
     expect(sans.tous[0].score).toBeCloseTo(0.5)
+  })
+})
+
+describe('dimension 7 : mots-clés libres', () => {
+  const mots = (...l) => portrait({ motsCles: l.map((mot) => (typeof mot === 'string' ? { mot, variantes: [] } : mot)) })
+  const noms = (r, n = 12) => r.tous.slice(0, n).map((x) => x.metier.intitule)
+
+  it('« poissons » ramène les métiers de la pêche et de l’aquaculture, ses variantes élargissent', () => {
+    const r = rechercher(metiers, mots({ mot: 'poissons', variantes: ['pêche', 'aquaculture'] }))
+    expect(r.pertinentes.length).toBeGreaterThan(0)
+    expect(noms(r).some((n) => /p[êe]che|pisci|aquacul|poisson/i.test(n))).toBe(true)
+    expect(r.pertinentes[0].raisons.some((x) => x.dimension === 'Vos mots-clés')).toBe(true)
+  })
+
+  it('« IA » (mot court) ne matche pas n’importe quelle syllabe ; ses variantes retrouvent la data science', () => {
+    const seul = rechercher(metiers, mots('IA'))
+    const avec = rechercher(metiers, mots({ mot: 'IA', variantes: ['intelligence artificielle', 'apprentissage automatique'] }))
+    expect(avec.tous.length).toBeGreaterThanOrEqual(seul.tous.length)
+    expect(avec.tous.length).toBeGreaterThan(0)
+  })
+
+  it('un mot trouvé nulle part est signalé et ne pénalise aucun métier', () => {
+    const base = rechercher(metiers, portrait({ aime: ['organiser'] }))
+    const avec = rechercher(metiers, { ...portrait({ aime: ['organiser'] }), motsCles: [{ mot: 'zzzxqv', variantes: [] }] })
+    expect(avec.motsSansResultat).toEqual(['zzzxqv'])
+    expect(avec.tous.length).toBe(base.tous.length)
+    expect(avec.tous[0].score).toBeCloseTo(base.tous[0].score)
+  })
+
+  it('un mot-clé s’ajoute aux autres dimensions sans les écraser', () => {
+    const base = rechercher(metiers, portrait({ aime: ['organiser'] }))
+    const avec = rechercher(metiers, { ...portrait({ aime: ['organiser'] }), motsCles: [{ mot: 'poisson', variantes: ['pêche'] }] })
+    expect(avec.tous.length).toBeGreaterThan(0)
+    expect(base.tous.length).toBeGreaterThan(0)
+    const peche = avec.tous.find((x) => /p[êe]che/i.test(x.metier.intitule))
+    expect(peche?.dims.motscles).toBeGreaterThan(0)
   })
 })

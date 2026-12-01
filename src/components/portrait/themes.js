@@ -73,4 +73,16 @@ export const THEMES = {
     anneau: 'ring-sky-500',
     barre: 'bg-sky-600',
   },
+  violet: {
+    hex: '#6f5088',
+    bandeau: 'bg-violet-50 border-violet-200',
+    pastille: 'bg-violet-600 text-white',
+    texte: 'text-violet-700',
+    doux: 'bg-violet-100 text-violet-800',
+    actif: 'border-violet-600 bg-violet-600 text-white',
+    survol: 'hover:border-violet-400 hover:text-violet-800',
+    carte: 'border-violet-200 hover:border-violet-400',
+    anneau: 'ring-violet-400',
+    barre: 'bg-violet-600',
+  },
 }

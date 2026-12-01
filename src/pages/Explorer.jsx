@@ -4,6 +4,7 @@ import DimAime from '../components/portrait/DimAime'
 import DimConditions from '../components/portrait/DimConditions'
 import DimInterets from '../components/portrait/DimInterets'
 import DimMotivations from '../components/portrait/DimMotivations'
+import DimMotsCles from '../components/portrait/DimMotsCles'
 import DimSavoirs from '../components/portrait/DimSavoirs'
 import DimSens from '../components/portrait/DimSens'
 import PitchBox from '../components/portrait/PitchBox'
@@ -27,6 +28,7 @@ const COMPOSANTS = {
   sens: DimSens,
   motivations: DimMotivations,
   conditions: DimConditions,
+  motscles: DimMotsCles,
 }
 
 function CarteDimension({ d, count, onOpen }) {
@@ -66,7 +68,7 @@ function Progression({ portrait }) {
     <div>
       <div className="mb-1.5 flex items-center justify-between text-sm">
         <span className="font-medium text-slate-800">
-          {n ? `${n} dimension${n > 1 ? 's' : ''} sur 6 explorée${n > 1 ? 's' : ''}` : 'Aucune dimension explorée pour l’instant'}
+          {n ? `${n} dimension${n > 1 ? 's' : ''} sur ${DIMENSIONS.length} explorée${n > 1 ? 's' : ''}` : 'Aucune dimension explorée pour l’instant'}
         </span>
         <span className="text-xs text-slate-500">Aucune n’est obligatoire</span>
       </div>
@@ -135,7 +137,7 @@ function Accueil({ portrait, setPortrait, go }) {
             <span className="block text-xs font-bold uppercase tracking-wider text-rose-700">Mode 2</span>
             <span className="block text-lg font-semibold text-slate-900">Je construis mon portrait professionnel</span>
             <span className="mt-1 block text-sm text-slate-600">
-              Six dimensions à explorer dans l’ordre de votre choix. Les deux modes se combinent.
+              Sept dimensions à explorer dans l’ordre de votre choix. Les deux modes se combinent.
             </span>
           </span>
         </button>
@@ -153,7 +155,7 @@ function Accueil({ portrait, setPortrait, go }) {
 
       <section id="dimensions" aria-labelledby="titre-dimensions" className="scroll-mt-20 space-y-4">
         <h2 id="titre-dimensions" className="text-xl font-semibold text-slate-900">
-          Mon portrait professionnel en six dimensions
+          Mon portrait professionnel en sept dimensions
         </h2>
         <Progression portrait={portrait} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -258,7 +260,7 @@ function ExplorerContent() {
           go(null)
         }}
       >
-        Les six dimensions et votre description seront vidées. Cette action ne peut pas être annulée.
+        Les sept dimensions et votre description seront vidées. Cette action ne peut pas être annulée.
       </ConfirmDialog>
     </div>
   )

@@ -9,6 +9,7 @@ import { getSupabase } from '../comptes'
 // Règle : on ne déduit jamais qu'une personne maîtrise un savoir-faire parce qu'elle aime
 // l'activité correspondante. Les savoir-faire détectés sont « à confirmer », sans état.
 import { normalize } from '../text'
+import { normaliserMotsCles } from './model'
 import { AIME_FAMILLES, CONTRIBUTIONS, INTERETS, MOTIVATIONS, SAVOIR_FAMILLES } from './referentiel'
 
 const NEGATIONS = new Set(['pas', 'ne', 'n', 'jamais', 'eviter', 'sans', 'plus', 'aucun', 'aucune', 'refuse', 'deteste', 'fuir', 'marre'])
@@ -123,6 +124,40 @@ const REGLES_CHOIX = [
   { groupe: 'cadre', option: 'vehicule', formes: ['volant', 'conduire'] },
 ]
 
+/**
+ * Mots-clés libres (dimension 7), version locale : sujets cités après « j'aime », « passionné par »,
+ * « intéressé par »… et qui ne sont ni une activité (verbe), ni déjà reconnus ailleurs dans le portrait.
+ * L'IA fait bien mieux (elle comprend le texte et propose des termes proches) ; ceci est le repli sans service externe.
+ */
+const DECLENCHEURS =
+  /(?:j aime(?: bien| beaucoup)?|j adore|je suis (?:passionne|passionnee|fan|curieux|curieuse|attire|attiree|interesse|interessee)(?: de| par)?|passionne(?:e)? par|interesse(?:e)? par|m interesse|me passionne|fan d[eu]|curieux de|curieuse de)\s+([a-z0-9][a-z0-9 ,-]{1,90}?)(?=\s*(?:[.;:!?]|\bmais\b|\bparce\b|\bcar\b|\bpour\b|\bsurtout\b)|\s*$)/g
+const ARTICLES = /^(?:(?:le|la|les|l|un|une|des|du|de|d|mon|ma|mes|en|au|aux|tout ce qui touche a|tout ce qui concerne)\s+)+/
+const INFINITIF = /(?:er|ir|re|oir)$/
+
+export function motsClesLocaux(texte, dejaReconnus = []) {
+  const brut = texte.toLowerCase().normalize('NFC')
+  const norm = normalize(texte)
+  // normalize() garde la longueur des textes en caractères précomposés : on récupère alors les accents d'origine.
+  const memeLongueur = norm.length === brut.length
+  const out = []
+  const vus = new Set(dejaReconnus.map((x) => normalize(x)))
+  for (const m of norm.matchAll(DECLENCHEURS)) {
+    const debut = m.index + m[0].length - m[1].length
+    const liste = memeLongueur ? brut.slice(debut, debut + m[1].length) : m[1]
+    for (const morceau of liste.split(/\s+(?:et|ou)\s+|,/)) {
+      const sansArticle = normalize(morceau).replace(ARTICLES, '')
+      const retire = normalize(morceau).length - sansArticle.length
+      const mot = morceau.slice(retire).replace(/\s+/g, ' ').replace(/^[ '’-]+|[ '’-]+$/g, '')
+      const cle = normalize(mot)
+      if (cle.length < 2 || vus.has(cle) || cle.split(' ').length > 4) continue
+      if (INFINITIF.test(cle.split(' ')[0]) && cle.length > 3) continue // une activité, pas un sujet
+      vus.add(cle)
+      out.push({ mot, variantes: [] })
+    }
+  }
+  return out
+}
+
 /** Fournisseur d'analyse local (sans réseau). */
 export function analyseLocale(texte) {
   const toks = tokens(normalize(texte))
@@ -156,7 +191,15 @@ export function analyseLocale(texte) {
     choix[r.groupe].valeurs[r.option] = t.negation ? 'eviter' : 'oui'
   }
 
-  return { aime, savoirs, interets, sens, motivations, curseurs, choix }
+  // Mots-clés libres : ce qui est déjà un critère du référentiel n'y est pas répété.
+  const reconnus = [
+    ...INTERETS.filter((x) => interets.includes(x.id)).flatMap((x) => [x.libelle, ...x.mots]),
+    ...MOTIVATIONS.filter((x) => motivations.includes(x.id)).flatMap((x) => [x.libelle, ...x.mots]),
+    ...CONTRIBUTIONS.filter((x) => sens.includes(x.id)).flatMap((x) => [x.libelle, ...x.mots]),
+  ].map((x) => x.replace('*', ''))
+  const motsCles = motsClesLocaux(texte, reconnus).filter((k) => !interets.some((id) => INTERETS.find((x) => x.id === id).mots.some((w) => normalize(k.mot).startsWith(w.replace('*', '')))))
+
+  return { aime, savoirs, interets, sens, motivations, curseurs, choix, motsCles }
 }
 
 /**
@@ -182,7 +225,7 @@ export async function analyseIA(texte) {
     if (r.status === 429) e.quota = true // quota atteint : message à montrer à la personne
     throw e
   }
-  return { ...data.propositions, resume: data.resume || '', restant: data.restant ?? null }
+  return { ...data.propositions, motsCles: normaliserMotsCles(data.propositions.motsCles), resume: data.resume || '', restant: data.restant ?? null }
 }
 
 /**
@@ -190,7 +233,7 @@ export async function analyseIA(texte) {
  * `fournisseur` : fonction (texte) => propositions | Promise<propositions>. Par défaut : analyse locale.
  */
 export async function analyserPitch(texte, { fournisseur = analyseLocale } = {}) {
-  const vide = { aime: [], savoirs: [], interets: [], sens: [], motivations: [], curseurs: {}, choix: {}, resume: '' }
+  const vide = { aime: [], savoirs: [], interets: [], sens: [], motivations: [], curseurs: {}, choix: {}, motsCles: [], resume: '' }
   if (!texte?.trim()) return { ...vide, source: 'locale' }
   if (fournisseur !== analyseLocale) {
     try {
@@ -210,5 +253,6 @@ export const countPropositions = (pr) =>
   pr.interets.length +
   pr.sens.length +
   pr.motivations.length +
+  (pr.motsCles?.length || 0) +
   Object.keys(pr.curseurs).length +
   Object.values(pr.choix).reduce((n, c) => n + Object.keys(c.valeurs).length, 0)

@@ -25,6 +25,7 @@ const PATHS = {
   reset: 'M4 4v6h6M4.5 15a8 8 0 1 0 1.9-8.3L4 10',
   etoile: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z',
   interdit: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
+  etiquette: 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01',
   imprimer: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z',
 }
 
