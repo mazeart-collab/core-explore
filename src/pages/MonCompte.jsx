@@ -1,8 +1,17 @@
 import { useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import MonConsultant, { CLE_CODE_EN_ATTENTE } from '../components/MonConsultant'
 import { PageTitle, buttonPrimary, buttonSecondary } from '../components/ui'
 import { useAuth } from '../lib/AuthContext'
 import { cheminRetour } from '../lib/retour'
+
+function codeEnAttente() {
+  try {
+    return Boolean(window.sessionStorage.getItem(CLE_CODE_EN_ATTENTE))
+  } catch {
+    return false
+  }
+}
 
 const ROLES = { beneficiaire: 'Bénéficiaire', consultant: 'Consultant·e', admin: 'Administrateur' }
 
@@ -45,6 +54,7 @@ function PremiereConnexion({ retour }) {
     const err = await majProfil({ nom: nom.trim() || null, conditions_acceptees_le: new Date().toISOString() })
     setEnvoi(false)
     if (err) setErreur('L’enregistrement a échoué. Réessayez dans un instant.')
+    else if (codeEnAttente()) navigate('/mon-compte', { replace: true }) // lien d'invitation : on reste pour se lier
     else navigate(retour, { replace: true })
   }
 
@@ -113,6 +123,12 @@ function Compte() {
           </p>
         )}
       </section>
+      {profil?.role === 'beneficiaire' && <MonConsultant />}
+      {['consultant', 'admin'].includes(profil?.role) && (
+        <Link to="/consultant" className={buttonPrimary}>
+          Ouvrir mon espace consultant
+        </Link>
+      )}
       <section className="rounded-xl border border-slate-200 bg-white p-5">
         <h2 className="font-semibold text-slate-900">Vos données</h2>
         <div className="mt-3">

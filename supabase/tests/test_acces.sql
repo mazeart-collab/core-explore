@@ -134,4 +134,19 @@ select pg_temp.ok((select count(*) = 0 from public.portraits where beneficiaire_
 select pg_temp.ok((select count(*) = 0 from public.journal_acces), 'le journal de B1 est supprimé');
 select pg_temp.ok((select count(*) = 1 and bool_and(utilisateur_id is null) from public.usage_ia), 'la consommation IA de B1 est gardée, anonymisée');
 
+
+
+-- ── Étape 6 : fonctions de l'espace consultant
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b2', false);
+select pg_temp.ok((select nom_public = 'Christina' and statut = 'active' from public.mon_consultant()), 'B2 voit le nom de son consultant');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b3', false);
+select pg_temp.ok((select count(*) = 0 from public.mon_consultant()), 'B3 (liaison close) n''a plus de consultant');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
+select pg_temp.ok((select array_agg(beneficiaire_id::text) = array['00000000-0000-0000-0000-0000000000b2'] from public.mes_beneficiaires()), 'Christina voit B2 dans sa liste, et seulement lui');
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c2', false);
+select pg_temp.ok((select count(*) = 0 from public.mes_beneficiaires()), 'l''autre consultant a une liste vide');
+reset role;
+
+\echo 'Tests de l''étape 6 passés.'
 \echo 'Tous les tests sont passés.'

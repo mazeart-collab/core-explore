@@ -41,11 +41,12 @@ function PanierButton() {
 }
 
 function CompteButton({ mobile = false }) {
-  const { actif, statut, session } = useAuth()
+  const { actif, statut, session, profil } = useAuth()
   if (!actif || statut === 'chargement') return null
+  const consultant = ['consultant', 'admin'].includes(profil?.role)
   return (
     <NavLink
-      to={session ? '/mon-compte' : '/connexion'}
+      to={session ? (consultant ? '/consultant' : '/mon-compte') : '/connexion'}
       className={({ isActive }) =>
         mobile
           ? navClass({ isActive })
@@ -54,7 +55,7 @@ function CompteButton({ mobile = false }) {
             }`
       }
     >
-      {session ? 'Mon compte' : 'Se connecter'}
+      {session ? (consultant ? 'Espace consultant' : 'Mon compte') : 'Se connecter'}
     </NavLink>
   )
 }
