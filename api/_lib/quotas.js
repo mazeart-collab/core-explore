@@ -27,7 +27,10 @@ export async function verifierQuota(req) {
   const jeton = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '')
   if (!jeton) return refus(401, 'Connexion requise', 'connexion')
   const { data: u, error: errU } = await sb.auth.getUser(jeton)
-  if (errU || !u?.user) return refus(401, 'Connexion requise', 'connexion')
+  if (errU || !u?.user) {
+    console.error('quotas getUser', errU?.status, errU?.message)
+    return refus(401, 'Connexion requise', 'connexion')
+  }
   const id = u.user.id
 
   const { jour, mois } = debutsPeriode()
@@ -36,7 +39,11 @@ export async function verifierQuota(req) {
     sb.from('usage_ia').select('cree_le').eq('utilisateur_id', id).gte('cree_le', mois),
     sb.from('usage_ia').select('cout_usd').gte('cree_le', mois),
   ])
-  if (profil.error || usageMois.error || global.error) return refus(503, 'Service momentanément indisponible', 'base')
+  if (profil.error || usageMois.error || global.error) {
+    const err = profil.error || usageMois.error || global.error
+    console.error('quotas base', err.code, err.message)
+    return refus(503, 'Service momentanément indisponible', 'base')
+  }
 
   const plafond = Number(process.env.PLAFOND_MENSUEL_USD || 20)
   const depense = global.data.reduce((s, r) => s + Number(r.cout_usd), 0)

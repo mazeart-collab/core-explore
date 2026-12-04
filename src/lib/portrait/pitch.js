@@ -222,6 +222,7 @@ export async function analyseIA(texte) {
   const data = await r.json().catch(() => null)
   if (!r.ok || !data?.propositions) {
     const e = new Error(data?.error || `HTTP ${r.status}`)
+    e.raison = `${r.status}${data?.code ? ` ${data.code}` : ''}${data?.error ? ` : ${data.error}` : ''}`
     if (r.status === 429) e.quota = true // quota atteint : message à montrer à la personne
     throw e
   }
@@ -241,6 +242,7 @@ export async function analyserPitch(texte, { fournisseur = analyseLocale } = {})
     } catch (e) {
       // Service indisponible ou quota atteint : analyse locale, sans rien envoyer.
       if (e?.quota) return { ...vide, ...analyseLocale(texte), source: 'locale', repli: e.message }
+      return { ...vide, ...analyseLocale(texte), source: 'locale', panne: e?.raison || e?.message || 'réseau' }
     }
   }
   return { ...vide, ...analyseLocale(texte), source: 'locale' }
